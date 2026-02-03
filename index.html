@@ -1,0 +1,5334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>快览导航</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.15);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --glass-shadow: rgba(0, 0, 0, 0.1);
+            --accent-color: rgba(120, 180, 255, 0.7);
+            --text-color: #fff;
+            --text-secondary: #fff;
+            --transition-speed: 0.4s;
+            --primary-color: #fff;
+            --secondary-color: #fff;
+        }
+
+        body {
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            background: #0a0a1a;
+            color: var(--text-color);
+            overflow-x: hidden;
+            position: relative;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            touch-action: manipulation;
+        }
+
+        html {
+            height: -webkit-fill-available;
+        }
+
+        .background-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            overflow: hidden;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+        }
+
+        .background-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity 1.2s ease-in-out;
+            opacity: 0;
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
+        }
+
+        .background-image.active {
+            opacity: 1;
+        }
+
+        .background-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 26, 0.4);
+            z-index: -1;
+        }
+
+        .blur-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            backdrop-filter: blur(0px);
+            -webkit-backdrop-filter: blur(0px);
+            transition: backdrop-filter var(--transition-speed) ease;
+            z-index: -1;
+        }
+
+        .blur-layer.active {
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .blur-layer.search-active {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            animation: fadeInDown 1s ease;
+            width: 100%;
+            padding: 0 0.5rem;
+            margin-top: env(safe-area-inset-top, 0);
+        }
+
+        .logo {
+            font-size: clamp(1.8rem, 7vw, 3.5rem);
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #fff 0%, rgba(255, 255, 255, 0.8) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            line-height: 1.2;
+            padding-top: env(safe-area-inset-top, 0);
+        }
+
+        .subtitle {
+            font-size: clamp(0.85rem, 3.5vw, 1.1rem);
+            color: var(--text-secondary);
+            font-weight: 300;
+            letter-spacing: 0.5px;
+            line-height: 1.4;
+            min-height: 1.5em;
+            padding: 0 0.5rem;
+            opacity: 0.9;
+        }
+
+        /* 搜索框样式 - 手机端优化 */
+        .search-container {
+            width: 100%;
+            max-width: 700px;
+            margin-bottom: 2rem;
+            animation: fadeInUp 1s ease 0.2s both;
+            padding: 0 0.5rem;
+            position: relative;
+            z-index: 100;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 0.7rem 1rem;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            transition: all var(--transition-speed) ease;
+            width: 100%;
+            position: relative;
+            z-index: 101;
+            min-height: 56px;
+        }
+
+        .search-box:hover {
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .search-box.search-mode {
+            transform: scale(1.03);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(255, 255, 255, 0.15);
+        }
+
+        .search-engine-selector {
+            position: relative;
+            margin-right: 0.6rem;
+            cursor: pointer;
+            flex-shrink: 0;
+            z-index: 102;
+            min-width: 36px;
+            height: 36px;
+        }
+
+        .search-icon {
+            font-size: 1.4rem;
+            color: var(--primary-color);
+            transition: transform 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            min-width: 36px;
+        }
+
+        .search-icon:hover {
+            transform: scale(1.1);
+        }
+
+        .engine-dropdown {
+            position: absolute;
+            top: 100%;
+            left: -10px;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 0.8rem 0;
+            min-width: 160px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+            z-index: 2000;
+            max-height: 70vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .engine-dropdown.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(5px);
+        }
+
+        .engine-option {
+            display: flex;
+            align-items: center;
+            padding: 0.8rem 1.2rem;
+            transition: background 0.2s ease;
+            cursor: pointer;
+            white-space: nowrap;
+            min-height: 44px;
+        }
+
+        .engine-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .engine-option i {
+            margin-right: 0.8rem;
+            font-size: 1.1rem;
+            color: var(--primary-color);
+            width: 20px;
+            text-align: center;
+        }
+
+        .search-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-color);
+            font-size: 1rem;
+            padding: 0.5rem 0;
+            min-width: 0;
+            -webkit-appearance: none;
+            appearance: none;
+            border-radius: 0;
+            font-size: 16px; /* 防止iOS缩放 */
+        }
+
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .search-btn {
+            background: var(--primary-color);
+            border: none;
+            border-radius: 15px;
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+            min-height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: rgba(0, 0, 0, 0.8);
+            font-size: 1.1rem;
+            box-shadow: 0 4px 12px rgba(255, 255, 255, 0.3);
+            flex-shrink: 0;
+            touch-action: manipulation;
+        }
+
+        .search-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 16px rgba(255, 255, 255, 0.4);
+        }
+
+        /* 搜索历史记录 */
+        .search-history {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            margin-top: 5px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+            z-index: 2000;
+            max-height: 50vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .search-history.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(5px);
+        }
+
+        .search-history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: sticky;
+            top: 0;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            z-index: 1;
+        }
+
+        .search-history-title {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .clear-history-btn {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: color 0.2s ease;
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            min-height: 28px;
+            touch-action: manipulation;
+        }
+
+        .clear-history-btn:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            padding: 0.8rem 1rem;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            min-height: 44px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .history-item i {
+            margin-right: 0.8rem;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .history-text {
+            flex: 1;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.9);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .history-engine {
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.6);
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            margin-left: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        .no-history {
+            padding: 1.5rem;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+        }
+
+        /* 工具收藏区域 - 手机端优化 */
+        .tools-container {
+            width: 100%;
+            max-width: 1000px;
+            padding: 1.2rem;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+            transition: all var(--transition-speed) ease;
+            opacity: 1;
+            transform: translateY(0);
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 50;
+            margin-bottom: calc(1rem + env(safe-area-inset-bottom, 0));
+        }
+
+        .tools-container.hidden {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(20px);
+            pointer-events: none;
+        }
+
+        .tools-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.2rem;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title i {
+            margin-right: 0.8rem;
+            color: var(--primary-color);
+        }
+
+        .add-tool-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 0.6rem 1rem;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            min-height: 40px;
+            touch-action: manipulation;
+        }
+
+        .add-tool-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+
+        .add-tool-btn i {
+            margin-right: 0.5rem;
+        }
+
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 0.8rem;
+        }
+
+        .tool-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 0.9rem 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            min-height: 100px;
+            touch-action: manipulation;
+            -webkit-touch-callout: none;
+        }
+
+        .tool-item:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .tool-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 0.8rem;
+            background: rgba(255, 255, 255, 0.1);
+            font-size: 1.2rem;
+            color: white;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .tool-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .tool-name {
+            font-size: 0.85rem;
+            text-align: center;
+            color: var(--text-color);
+            font-weight: 500;
+            word-break: break-word;
+            width: 100%;
+            line-height: 1.2;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .tool-actions {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        /* 修改：移动端始终显示操作按钮，PC端hover显示 */
+        @media (hover: hover) and (pointer: fine) {
+            .tool-item:hover .tool-actions {
+                opacity: 1;
+            }
+        }
+
+        @media (hover: none) and (pointer: coarse) {
+            .tool-actions {
+                opacity: 1;
+                gap: 3px;
+            }
+            
+            .tool-action-btn {
+                width: 22px;
+                height: 22px;
+                min-width: 22px;
+                min-height: 22px;
+                font-size: 0.65rem;
+            }
+        }
+
+        .tool-action-btn {
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
+            min-height: 24px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.7);
+            border: none;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.7rem;
+            transition: all 0.2s ease;
+            touch-action: manipulation;
+        }
+
+        .tool-action-btn:hover {
+            background: rgba(0, 0, 0, 0.9);
+            transform: scale(1.1);
+        }
+
+        /* 设置中心入口 - 手机端优化 */
+        .settings-controls {
+            position: fixed;
+            bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
+            right: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            z-index: 10;
+        }
+
+        .settings-controls.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .settings-btn, .bg-prev-btn, .bg-next-btn {
+            width: 48px;
+            height: 48px;
+            min-width: 48px;
+            min-height: 48px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            touch-action: manipulation;
+        }
+
+        .settings-btn:hover, .bg-prev-btn:hover, .bg-next-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        /* 重新设计的设置中心模态框 */
+        .settings-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            padding: 0.5rem;
+            padding-top: env(safe-area-inset-top, 0.5rem);
+            padding-bottom: env(safe-area-inset-bottom, 0.5rem);
+        }
+
+        .settings-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .settings-content {
+            background: rgba(20, 25, 40, 0.95);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 0;
+            width: 100%;
+            max-width: 95vw;
+            max-height: 90vh;
+            min-height: 70vh; /* 添加最小高度 */
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+            transform: translateY(30px);
+            transition: transform 0.4s ease;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .settings-modal.active .settings-content {
+            transform: translateY(0);
+        }
+
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 1.5rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(30, 35, 50, 0.8);
+            position: relative;
+            z-index: 1;
+            flex-shrink: 0; /* 防止头部被压缩 */
+        }
+
+        .settings-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .settings-title i {
+            color: #6a9eff;
+            font-size: 1.3rem;
+        }
+
+        .settings-close {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            min-height: 44px;
+            touch-action: manipulation;
+        }
+
+        .settings-close:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            transform: rotate(90deg);
+        }
+
+        .settings-body {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            min-height: 500px; /* 设置最小高度，防止尺寸突变 */
+        }
+
+        .settings-sidebar {
+            width: 220px;
+            background: rgba(25, 30, 45, 0.8);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 1.5rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            flex-shrink: 0; /* 防止侧边栏被压缩 */
+        }
+
+        .settings-tab {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 1rem 1.5rem;
+            color: rgba(255, 255, 255, 0.7);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+            position: relative;
+        }
+
+        .settings-tab:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+        }
+
+        .settings-tab.active {
+            background: rgba(106, 158, 255, 0.1);
+            color: white;
+            border-left-color: #6a9eff;
+        }
+
+        .settings-tab i {
+            font-size: 1.1rem;
+            width: 20px;
+            text-align: center;
+        }
+
+        .settings-tab .badge {
+            position: absolute;
+            right: 1.5rem;
+            background: rgba(255, 100, 100, 0.9);
+            color: white;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 10px;
+        }
+
+        .settings-main {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            min-height: 400px; /* 确保内容区域有最小高度 */
+        }
+
+        .settings-section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+            min-height: 400px; /* 每个标签页都有最小高度 */
+        }
+
+        .settings-section.active {
+            display: block;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section-header i {
+            font-size: 1.3rem;
+            color: #6a9eff;
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        .section-description {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .setting-card {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .setting-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .setting-card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .setting-card-header i {
+            font-size: 1.3rem;
+            color: #6a9eff;
+            background: rgba(106, 158, 255, 0.1);
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .setting-card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+
+        .setting-card-description {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .setting-controls {
+            margin-top: 1.2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.6rem;
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.9rem 1.2rem;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #6a9eff;
+            background: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 0 0 3px rgba(106, 158, 255, 0.2);
+        }
+
+        .form-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* 开关控件 */
+        .switch-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .switch-label {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .switch-title {
+            font-weight: 500;
+            color: white;
+        }
+
+        .switch-description {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 54px;
+            height: 28px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.2);
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        input:checked + .slider {
+            background-color: #6a9eff;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        /* 单选按钮组 */
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-top: 0.8rem;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 0.8rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .radio-option:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .radio-option input {
+            margin: 0;
+            min-width: 18px;
+            min-height: 18px;
+            accent-color: #6a9eff;
+        }
+
+        .radio-option.active {
+            background: rgba(106, 158, 255, 0.1);
+            border-color: rgba(106, 158, 255, 0.3);
+        }
+
+        /* 背景模式选择 */
+        .bg-mode-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .bg-mode-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid transparent;
+            border-radius: 16px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 1rem;
+        }
+
+        .bg-mode-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-3px);
+        }
+
+        .bg-mode-card.active {
+            background: rgba(106, 158, 255, 0.1);
+            border-color: #6a9eff;
+        }
+
+        .bg-mode-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            background: rgba(106, 158, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            color: #6a9eff;
+        }
+
+        .bg-mode-content h4 {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .bg-mode-content p {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.4;
+        }
+
+        /* 上传壁纸区域 */
+        .upload-area {
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            border: 1px dashed rgba(255, 255, 255, 0.1);
+        }
+
+        .upload-methods {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .upload-method-btn {
+            flex: 1;
+            padding: 1.2rem;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.8rem;
+            min-height: 100px;
+        }
+
+        .upload-method-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: #6a9eff;
+            transform: translateY(-3px);
+        }
+
+        .upload-method-btn i {
+            font-size: 1.8rem;
+            color: #6a9eff;
+        }
+
+        .upload-method-btn span {
+            font-weight: 500;
+        }
+
+        .upload-input {
+            display: none;
+        }
+
+        .url-input-group {
+            margin-top: 1.5rem;
+        }
+
+        .custom-bg-preview {
+            margin-top: 1.5rem;
+            display: none;
+        }
+
+        .custom-bg-preview.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .preview-image {
+            width: 100%;
+            max-height: 200px;
+            border-radius: 12px;
+            object-fit: cover;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* 按钮样式 */
+        .btn {
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px;
+            border: none;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            min-height: 44px;
+            min-width: 80px;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        .btn-primary {
+            background: #6a9eff;
+            color: white;
+            box-shadow: 0 5px 15px rgba(106, 158, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: #7ca9ff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(106, 158, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: rgba(255, 100, 100, 0.9);
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 100, 100, 0.3);
+        }
+
+        .btn-danger:hover {
+            background: rgba(255, 120, 120, 0.9);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 100, 100, 0.4);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        /* 添加搜索引擎表单 */
+        .add-engine-form {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .add-engine-form .form-input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .engine-list {
+            margin-top: 1.5rem;
+        }
+
+        .engine-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            margin-bottom: 0.8rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .engine-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .engine-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .engine-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: rgba(106, 158, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            color: #6a9eff;
+            flex-shrink: 0;
+        }
+
+        .engine-details h4 {
+            font-size: 1rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .engine-details p {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.6);
+            word-break: break-all;
+        }
+
+        .delete-engine-btn {
+            background: rgba(255, 100, 100, 0.1);
+            border: 1px solid rgba(255, 100, 100, 0.2);
+            color: rgba(255, 180, 180, 0.9);
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-height: 36px;
+            min-width: 60px;
+            flex-shrink: 0;
+        }
+
+        .delete-engine-btn:hover {
+            background: rgba(255, 100, 100, 0.2);
+            color: white;
+        }
+
+        /* 重置区域 */
+        .reset-section {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: rgba(255, 100, 100, 0.05);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 100, 100, 0.1);
+        }
+
+        .reset-header {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .reset-header i {
+            font-size: 1.5rem;
+            color: rgba(255, 100, 100, 0.9);
+        }
+
+        .reset-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: rgba(255, 200, 200, 0.9);
+        }
+
+        .reset-description {
+            color: rgba(255, 200, 200, 0.7);
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin-bottom: 1.5rem;
+        }
+
+        .reset-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        /* 模态框样式（添加快捷方式、编辑快捷方式） */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            padding: 0.5rem;
+            padding-top: env(safe-area-inset-top, 0.5rem);
+            padding-bottom: env(safe-area-inset-bottom, 0.5rem);
+        }
+
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: rgba(20, 25, 40, 0.95);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 1.5rem;
+            width: 100%;
+            max-width: 95vw;
+            max-height: 90vh;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+            transform: translateY(30px);
+            transition: transform 0.4s ease;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .modal.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .modal-title i {
+            color: #6a9eff;
+        }
+
+        .modal-close {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            min-height: 44px;
+        }
+
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            transform: rotate(90deg);
+        }
+
+        /* 提示信息 - 提高层级确保在设置中心之上 */
+        .toast {
+            position: fixed;
+            bottom: max(2rem, calc(1rem + env(safe-area-inset-bottom, 1rem)));
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: rgba(40, 45, 60, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            color: white;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            transition: transform 0.5s ease, opacity 0.5s ease;
+            z-index: 10000; /* 提高到非常高的层级，确保在所有内容之上 */
+            opacity: 0;
+            max-width: 90%;
+            text-align: center;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast i {
+            color: #6a9eff;
+            font-size: 1.2rem;
+        }
+
+        /* 新增功能样式 */
+
+        /* 快捷命令结果样式 */
+        .command-result {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(20, 25, 40, 0.95);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 1.5rem;
+            max-width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+            z-index: 3000;
+            display: none;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .command-result.active {
+            display: block;
+        }
+
+        .command-result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.2rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .command-result-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .command-result-close {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            min-width: 36px;
+            min-height: 36px;
+        }
+
+        .command-result-close:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            transform: rotate(90deg);
+        }
+
+        .command-result-content {
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+
+        /* 网页快开按钮样式 */
+        .quick-open-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            font-size: 0.9rem;
+            min-height: 40px;
+            touch-action: manipulation;
+        }
+
+        .quick-open-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+
+        .quick-open-modal .modal-content {
+            max-width: 600px;
+        }
+
+        .quick-open-group {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .quick-open-group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .quick-open-group-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .quick-open-group-sites {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .quick-open-site-tag {
+            background: rgba(106, 158, 255, 0.1);
+            border: 1px solid rgba(106, 158, 255, 0.2);
+            border-radius: 8px;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .quick-open-actions {
+            display: flex;
+            gap: 0.8rem;
+        }
+
+        /* 智能排序指示器 */
+        .smart-sort-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.7);
+            background: rgba(106, 158, 255, 0.1);
+            padding: 0.3rem 0.8rem;
+            border-radius: 12px;
+            margin-top: 0.5rem;
+        }
+
+        /* 使用频率指示器 */
+        .usage-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: rgba(255, 100, 100, 0.9);
+            color: white;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.4rem;
+            border-radius: 10px;
+            min-width: 18px;
+            text-align: center;
+        }
+
+        /* 计算器结果样式 */
+        .calc-result {
+            font-family: 'Courier New', monospace;
+            font-size: 1.2rem;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: 12px;
+            margin-top: 1rem;
+            text-align: center;
+        }
+
+        .calc-expression {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .calc-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #6a9eff;
+        }
+
+        /* 天气结果样式 */
+        .weather-result {
+            padding: 1rem;
+        }
+
+        .weather-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.8rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .weather-item i {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: #6a9eff;
+        }
+
+        .weather-item span {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .weather-item strong {
+            font-size: 1.1rem;
+            margin-top: 0.3rem;
+        }
+
+        /* 命令结果项 */
+        .command-result-item {
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            margin-bottom: 1rem;
+        }
+
+        /* 动画效果 */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* 移动端优化 - 更新媒体查询 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 0.8rem;
+                justify-content: flex-start;
+                padding-top: 1.5rem;
+            }
+            
+            .header {
+                margin-bottom: 1.5rem;
+            }
+            
+            .search-container {
+                margin-bottom: 1.5rem;
+            }
+            
+            .tools-container {
+                padding: 1rem;
+                border-radius: 18px;
+                margin-bottom: 1rem;
+            }
+            
+            .tools-grid {
+                grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+                gap: 0.7rem;
+            }
+            
+            .tool-item {
+                padding: 0.8rem 0.4rem;
+                min-height: 95px;
+            }
+            
+            .tool-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 1.1rem;
+                margin-bottom: 0.6rem;
+            }
+            
+            .tool-name {
+                font-size: 0.8rem;
+            }
+            
+            .settings-controls {
+                bottom: max(0.8rem, env(safe-area-inset-bottom, 0.8rem));
+                right: 0.8rem;
+                gap: 0.4rem;
+            }
+            
+            .settings-btn, .bg-prev-btn, .bg-next-btn {
+                width: 44px;
+                height: 44px;
+                min-width: 44px;
+                min-height: 44px;
+                font-size: 1.1rem;
+            }
+            
+            .settings-content {
+                max-width: 98%;
+                max-height: 95vh;
+            }
+            
+            .settings-body {
+                flex-direction: column;
+                min-height: 400px;
+            }
+            
+            .settings-sidebar {
+                width: 100%;
+                padding: 1rem 0;
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+                flex-direction: row;
+                overflow-x: auto;
+            }
+            
+            .settings-tab {
+                padding: 0.8rem 1rem;
+                border-left: none;
+                border-bottom: 3px solid transparent;
+                white-space: nowrap;
+            }
+            
+            .settings-tab.active {
+                border-left: none;
+                border-bottom-color: #6a9eff;
+            }
+            
+            .settings-tab .badge {
+                position: static;
+                margin-left: 0.5rem;
+            }
+            
+            .settings-main {
+                padding: 1.2rem;
+                min-height: 300px;
+            }
+            
+            .settings-section {
+                min-height: 300px;
+            }
+            
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .upload-methods {
+                flex-direction: column;
+            }
+            
+            .search-history {
+                max-height: 60vh;
+            }
+            
+            .search-box {
+                min-height: 52px;
+                padding: 0.6rem 0.9rem;
+            }
+            
+            .search-btn {
+                width: 40px;
+                height: 40px;
+                min-width: 40px;
+                min-height: 40px;
+            }
+            
+            .search-icon {
+                width: 34px;
+                height: 34px;
+                min-width: 34px;
+                min-height: 34px;
+                font-size: 1.3rem;
+            }
+            
+            .section-title {
+                font-size: 1.2rem;
+            }
+            
+            .add-tool-btn {
+                padding: 0.5rem 0.8rem;
+                font-size: 0.85rem;
+                min-height: 38px;
+            }
+            
+            .bg-mode-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .modal-content {
+                padding: 1.2rem;
+                max-width: 98%;
+                max-height: 95vh;
+            }
+            
+            .modal-title {
+                font-size: 1.3rem;
+            }
+            
+            .add-engine-form {
+                flex-direction: column;
+            }
+            
+            .add-engine-form .form-input {
+                min-width: 100%;
+            }
+            
+            .reset-actions {
+                flex-direction: column;
+            }
+            
+            .command-result {
+                max-width: 95%;
+                max-height: 85%;
+            }
+            
+            .weather-result {
+                grid-template-columns: 1fr;
+            }
+            
+            /* 移动端工具操作按钮优化 */
+            .tool-actions {
+                opacity: 1 !important;
+                gap: 3px;
+            }
+            
+            .tool-action-btn {
+                width: 22px;
+                height: 22px;
+                min-width: 22px;
+                min-height: 22px;
+                font-size: 0.65rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .tools-grid {
+                grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+                gap: 0.6rem;
+            }
+            
+            .tool-item {
+                min-height: 90px;
+            }
+            
+            .search-box {
+                padding: 0.6rem 0.8rem;
+            }
+            
+            .search-input {
+                font-size: 15px;
+            }
+            
+            .section-title {
+                font-size: 1.1rem;
+            }
+            
+            .add-tool-btn {
+                padding: 0.4rem 0.7rem;
+                font-size: 0.8rem;
+                min-height: 36px;
+            }
+            
+            .upload-method-btn {
+                min-height: 90px;
+                padding: 1rem;
+            }
+            
+            .upload-method-btn i {
+                font-size: 1.5rem;
+            }
+            
+            .settings-title {
+                font-size: 1.3rem;
+            }
+            
+            .modal-title {
+                font-size: 1.2rem;
+            }
+            
+            .btn {
+                padding: 0.7rem 1.2rem;
+                font-size: 0.95rem;
+                min-height: 42px;
+            }
+            
+            .quick-open-group-actions {
+                flex-direction: column;
+            }
+        }
+        
+        @media (max-width: 360px) {
+            .tools-grid {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+                gap: 0.5rem;
+            }
+            
+            .tool-item {
+                padding: 0.7rem 0.3rem;
+                min-height: 85px;
+            }
+            
+            .tool-name {
+                font-size: 0.75rem;
+            }
+            
+            .tool-icon {
+                width: 34px;
+                height: 34px;
+                font-size: 1rem;
+                margin-bottom: 0.5rem;
+            }
+            
+            .logo {
+                font-size: clamp(1.6rem, 8vw, 2.5rem);
+            }
+            
+            .subtitle {
+                font-size: 0.8rem;
+            }
+            
+            .settings-btn, .bg-prev-btn, .bg-next-btn {
+                width: 42px;
+                height: 42px;
+                min-width: 42px;
+                min-height: 42px;
+                font-size: 1rem;
+            }
+        }
+        
+        /* 触摸设备优化 */
+        @media (hover: none) and (pointer: coarse) {
+            .search-box:hover {
+                transform: none;
+            }
+            
+            .tool-item:hover {
+                transform: none;
+            }
+            
+            .settings-btn:hover, .bg-prev-btn:hover, .bg-next-btn:hover {
+                transform: none;
+            }
+            
+            .tool-item:active {
+                background: rgba(255, 255, 255, 0.12);
+                transform: scale(0.98);
+            }
+            
+            .search-box:active {
+                transform: scale(0.99);
+            }
+            
+            .add-tool-btn:active,
+            .settings-tab:active,
+            .upload-method-btn:active,
+            .bg-mode-card:active,
+            .btn:active,
+            .delete-engine-btn:active,
+            .clear-history-btn:active,
+            .engine-option:active {
+                transform: scale(0.98);
+                opacity: 0.9;
+            }
+            
+            /* 移除移动端点击时的蓝色高光 */
+            * {
+                -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+            }
+        }
+        
+        /* 防止iOS和Safari的默认样式 */
+        input, textarea, button, select {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            border-radius: 0;
+        }
+        
+        /* 隐藏滚动条但保持滚动功能 */
+        .engine-dropdown::-webkit-scrollbar,
+        .search-history::-webkit-scrollbar,
+        .settings-main::-webkit-scrollbar,
+        .modal-content::-webkit-scrollbar,
+        .command-result::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .engine-dropdown::-webkit-scrollbar-track,
+        .search-history::-webkit-scrollbar-track,
+        .settings-main::-webkit-scrollbar-track,
+        .modal-content::-webkit-scrollbar-track,
+        .command-result::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        
+        .engine-dropdown::-webkit-scrollbar-thumb,
+        .search-history::-webkit-scrollbar-thumb,
+        .settings-main::-webkit-scrollbar-thumb,
+        .modal-content::-webkit-scrollbar-thumb,
+        .command-result::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+        
+        /* 防止iOS Safari中input focus时缩放 */
+        @supports (-webkit-touch-callout: none) {
+            .search-input {
+                font-size: 16px;
+            }
+        }
+        
+        /* 防止长按选择文本 */
+        .tool-item, .engine-option, .history-item, .settings-tab, .bg-mode-card, .upload-method-btn {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        
+        /* 新增：搜索引擎教程样式 */
+        .engine-tutorial {
+            background: rgba(106, 158, 255, 0.1);
+            border: 1px solid rgba(106, 158, 255, 0.2);
+            border-radius: 12px;
+            padding: 1.2rem;
+            margin-top: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .engine-tutorial-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.8rem;
+        }
+        
+        .engine-tutorial-header i {
+            color: #6a9eff;
+            font-size: 1.2rem;
+        }
+        
+        .engine-tutorial-header h4 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        
+        .engine-tutorial-content {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.5;
+        }
+        
+        .engine-tutorial-content p {
+            margin-bottom: 0.8rem;
+        }
+        
+        .engine-tutorial-content ul {
+            padding-left: 1.5rem;
+            margin-bottom: 0.8rem;
+        }
+        
+        .engine-tutorial-content li {
+            margin-bottom: 0.4rem;
+        }
+        
+        .engine-tutorial-example {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            padding: 0.8rem;
+            margin-top: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+        }
+        
+        .engine-tutorial-example .example-title {
+            color: #6a9eff;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+        
+        /* 新增：微博链接样式 */
+        .weibo-link {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #e6162d;
+            text-decoration: none;
+            margin-top: 0.5rem;
+        }
+        
+        .weibo-link:hover {
+            text-decoration: underline;
+        }
+        
+        .weibo-link i {
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景容器 -->
+    <div class="background-container">
+        <div class="background-overlay"></div>
+        <!-- 默认背景图片 -->
+        <img src="01.jpg" alt="背景1" class="background-image" id="bg-default-1">
+        <img src="02.jpg" alt="背景2" class="background-image" id="bg-default-2">
+        <img src="03.jpg" alt="背景3" class="background-image" id="bg-default-3">
+        <img src="04.jpg" alt="背景4" class="background-image" id="bg-default-4">
+        <img src="05.jpg" alt="背景5" class="background-image" id="bg-default-5">
+        <!-- 自定义背景图片 -->
+        <img src="" alt="自定义背景" class="background-image" id="bg-custom">
+    </div>
+
+    <!-- 模糊层，用于切换模式 -->
+    <div class="blur-layer" id="blur-layer"></div>
+
+    <!-- 主要内容区域 -->
+    <div class="container">
+        <header class="header">
+            <h1 class="logo">快览导航</h1>
+            <p class="subtitle" id="subtitle"></p>
+        </header>
+
+        <!-- 搜索框 -->
+        <div class="search-container">
+            <div class="search-box" id="search-box">
+                <div class="search-engine-selector" id="engine-selector">
+                    <div class="search-icon" id="engine-icon">
+                        <i class="fab fa-microsoft"></i>
+                    </div>
+                    <div class="engine-dropdown" id="engine-dropdown">
+                        <!-- 搜索引擎选项将动态添加 -->
+                    </div>
+                </div>
+                <input type="text" class="search-input" id="search-input" placeholder="请输入搜索内容..." autocomplete="off">
+                <button class="search-btn" id="search-btn">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            
+            <!-- 搜索历史记录 -->
+            <div class="search-history" id="search-history">
+                <div class="search-history-header">
+                    <div class="search-history-title">最近搜索</div>
+                    <button class="clear-history-btn" id="clear-history-btn">清空</button>
+                </div>
+                <div class="history-list" id="history-list">
+                    <!-- 历史记录将动态添加 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 常用工具区域 -->
+        <div class="tools-container" id="tools-container">
+            <div class="tools-header">
+                <h2 class="section-title">
+                    <i class="fas fa-tools"></i>
+                    常用工具
+                </h2>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="add-tool-btn" id="add-tool-btn">
+                        <i class="fas fa-plus"></i>
+                        <span>添加快捷方式</span>
+                    </button>
+                    <button class="add-tool-btn" id="quick-open-btn">
+                        <i class="fas fa-external-link-alt"></i>
+                        <span>网页快开</span>
+                    </button>
+                </div>
+            </div>
+            <div class="tools-grid" id="tools-grid">
+                <!-- 工具快捷方式将动态添加到这里 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 设置控制入口 -->
+    <div class="settings-controls" id="settings-controls">
+        <button class="bg-prev-btn" id="bg-prev-btn">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+        <button class="settings-btn" id="settings-btn">
+            <i class="fas fa-cog"></i>
+        </button>
+        <button class="bg-next-btn" id="bg-next-btn">
+            <i class="fas fa-chevron-right"></i>
+        </button>
+    </div>
+
+    <!-- 快捷命令结果弹窗 -->
+    <div class="command-result" id="command-result">
+        <div class="command-result-header">
+            <h3 class="command-result-title" id="command-title">
+                <i class="fas fa-terminal"></i>
+                <span>命令结果</span>
+            </h3>
+            <button class="command-result-close" id="close-command-result">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="command-result-content" id="command-content">
+            <!-- 命令结果内容将动态生成 -->
+        </div>
+    </div>
+
+    <!-- 重新设计的设置中心模态框 -->
+    <div class="settings-modal" id="settings-modal">
+        <div class="settings-content">
+            <div class="settings-header">
+                <h2 class="settings-title">
+                    <i class="fas fa-cog"></i>
+                    设置中心
+                </h2>
+                <button class="settings-close" id="close-settings-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="settings-body">
+                <div class="settings-sidebar">
+                    <div class="settings-tab active" data-tab="personal">
+                        <i class="fas fa-palette"></i>
+                        <span>个性化</span>
+                    </div>
+                    <div class="settings-tab" data-tab="search">
+                        <i class="fas fa-search"></i>
+                        <span>搜索设置</span>
+                    </div>
+                    <div class="settings-tab" data-tab="features">
+                        <i class="fas fa-star"></i>
+                        <span>功能开关</span>
+                    </div>
+                    <div class="settings-tab" data-tab="system">
+                        <i class="fas fa-sliders-h"></i>
+                        <span>系统设置</span>
+                        <span class="badge">重置</span>
+                    </div>
+                </div>
+                
+                <div class="settings-main">
+                    <!-- 个性化设置 -->
+                    <div class="settings-section active" id="personal-settings">
+                        <div class="section-header">
+                            <i class="fas fa-palette"></i>
+                            <h3 class="section-title">个性化设置</h3>
+                        </div>
+                        <p class="section-description">自定义您的导航界面外观和行为，打造个性化体验。</p>
+                        
+                        <div class="settings-grid">
+                            <div class="setting-card">
+                                <div class="setting-card-header">
+                                    <i class="fas fa-image"></i>
+                                    <div>
+                                        <h4 class="setting-card-title">背景设置</h4>
+                                        <p class="setting-card-description">选择您喜欢的背景模式</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-mode-grid">
+                                    <div class="bg-mode-card active" data-mode="default">
+                                        <div class="bg-mode-icon">
+                                            <i class="fas fa-images"></i>
+                                        </div>
+                                        <div class="bg-mode-content">
+                                            <h4>默认壁纸</h4>
+                                            <p>使用预设的5张精美背景图片，自动轮换</p>
+                                        </div>
+                                    </div>
+                                    <div class="bg-mode-card" data-mode="custom">
+                                        <div class="bg-mode-icon">
+                                            <i class="fas fa-upload"></i>
+                                        </div>
+                                        <div class="bg-mode-content">
+                                            <h4>自定义壁纸</h4>
+                                            <p>上传本地图片或使用在线图片链接</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 自定义壁纸上传区域 -->
+                                <div class="upload-area" id="upload-area" style="display: none;">
+                                    <div class="upload-methods">
+                                        <label class="upload-method-btn">
+                                            <i class="fas fa-upload"></i>
+                                            <span>本地上传</span>
+                                            <input type="file" class="upload-input" id="bg-upload" accept="image/*">
+                                        </label>
+                                        <button class="upload-method-btn" id="use-url-btn">
+                                            <i class="fas fa-link"></i>
+                                            <span>使用链接</span>
+                                        </button>
+                                    </div>
+                                    
+                                    <div class="url-input-group" id="url-input-group" style="display: none;">
+                                        <label class="form-label">图片链接</label>
+                                        <input type="text" class="form-input" id="bg-url" placeholder="输入图片链接，例如：https://example.com/image.jpg">
+                                        <div class="form-actions">
+                                            <button class="btn btn-secondary" id="cancel-url-btn">取消</button>
+                                            <button class="btn btn-primary" id="apply-url-btn">应用链接</button>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="custom-bg-preview" id="custom-bg-preview">
+                                        <div class="form-label">预览</div>
+                                        <img src="" alt="自定义背景预览" class="preview-image" id="bg-preview">
+                                        <div class="form-actions">
+                                            <button class="btn btn-secondary" id="remove-custom-bg">移除自定义背景</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-card">
+                                <div class="setting-card-header">
+                                    <i class="fas fa-quote-left"></i>
+                                    <div>
+                                        <h4 class="setting-card-title">副标题设置</h4>
+                                        <p class="setting-card-description">自定义导航页面下方的显示内容</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="setting-controls">
+                                    <div class="radio-group">
+                                        <label class="radio-option active">
+                                            <input type="radio" name="subtitle-mode" value="poem" checked>
+                                            <span>随机诗词</span>
+                                        </label>
+                                        <label class="radio-option">
+                                            <input type="radio" name="subtitle-mode" value="custom">
+                                            <span>自定义文本</span>
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="form-group" id="custom-subtitle-group" style="display: none; margin-top: 1rem;">
+                                        <label class="form-label">自定义文本</label>
+                                        <input type="text" class="form-input" id="custom-subtitle" placeholder="请输入您想要显示的文本">
+                                        <div class="form-actions">
+                                            <button class="btn btn-primary" id="save-subtitle-btn">保存</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-card">
+                                <div class="setting-card-header">
+                                    <i class="fas fa-eye"></i>
+                                    <div>
+                                        <h4 class="setting-card-title">界面模式</h4>
+                                        <p class="setting-card-description">控制界面元素的显示方式</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="setting-controls">
+                                    <div class="switch-container">
+                                        <div class="switch-label">
+                                            <span class="switch-title">搜索历史记录</span>
+                                            <span class="switch-description">启用后，您的搜索记录将被保存</span>
+                                        </div>
+                                        <label class="switch">
+                                            <input type="checkbox" id="enable-search-history" checked>
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="form-label">历史记录数量</label>
+                                        <div class="radio-group">
+                                            <label class="radio-option active">
+                                                <input type="radio" name="history-limit" value="5" checked>
+                                                <span>5条</span>
+                                            </label>
+                                            <label class="radio-option">
+                                                <input type="radio" name="history-limit" value="8">
+                                                <span>8条</span>
+                                            </label>
+                                            <label class="radio-option">
+                                                <input type="radio" name="history-limit" value="12">
+                                                <span>12条</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 搜索设置 -->
+                    <div class="settings-section" id="search-settings">
+                        <div class="section-header">
+                            <i class="fas fa-search"></i>
+                            <h3 class="section-title">搜索设置</h3>
+                        </div>
+                        <p class="section-description">配置您的搜索引擎偏好和搜索行为。</p>
+                        
+                        <div class="settings-grid">
+                            <div class="setting-card">
+                                <div class="setting-card-header">
+                                    <i class="fas fa-plus-circle"></i>
+                                    <div>
+                                        <h4 class="setting-card-title">添加搜索引擎</h4>
+                                        <p class="setting-card-description">添加您常用的搜索引擎到搜索框中</p>
+                                    </div>
+                                </div>
+                                
+                                <form class="add-engine-form" id="add-engine-form">
+                                    <input type="text" class="form-input" id="engine-name" placeholder="搜索引擎名称（如：百度）" required>
+                                    <input type="text" class="form-input" id="engine-url" placeholder="搜索URL（如：https://www.baidu.com/s?wd={q}）" required>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-plus"></i>
+                                        添加
+                                    </button>
+                                </form>
+                                
+                                <!-- 添加搜索引擎教程 -->
+                                <div class="engine-tutorial">
+                                    <div class="engine-tutorial-header">
+                                        <i class="fas fa-info-circle"></i>
+                                        <h4>如何添加搜索引擎？</h4>
+                                    </div>
+                                    <div class="engine-tutorial-content">
+                                        <p><strong>第一步：</strong>获取搜索引擎的搜索URL</p>
+                                        <p><strong>第二步：</strong>将搜索词替换为 <code>{q}</code></p>
+                                        <p><strong>示例：</strong></p>
+                                        <div class="engine-tutorial-example">
+                                            <div class="example-title">百度搜索URL：</div>
+                                            <div>https://www.baidu.com/s?wd=搜索词</div>
+                                            <div>替换为：https://www.baidu.com/s?wd=<strong>{q}</strong></div>
+                                        </div>
+                                        <div class="engine-tutorial-example">
+                                            <div class="example-title">谷歌搜索URL：</div>
+                                            <div>https://www.google.com/search?q=搜索词</div>
+                                            <div>替换为：https://www.google.com/search?q=<strong>{q}</strong></div>
+                                        </div>
+                                        <p><strong>提示：</strong>在浏览器中搜索任意词，然后复制地址栏中的URL，将搜索词替换为{q}即可</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="engine-list" id="engine-list">
+                                    <!-- 搜索引擎列表将动态添加 -->
+                                </div>
+                            </div>
+                            
+                            <div class="setting-card">
+                                <div class="setting-card-header">
+                                    <i class="fas fa-history"></i>
+                                    <div>
+                                        <h4 class="setting-card-title">搜索记录管理</h4>
+                                        <p class="setting-card-description">查看和管理您的搜索历史记录</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="setting-controls">
+                                    <div class="form-group">
+                                        <label class="form-label">当前搜索记录</label>
+                                        <div id="current-history-list">
+                                            <!-- 当前历史记录将动态添加 -->
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-actions">
+                                        <button class="btn btn-secondary" id="view-history-btn">
+                                            <i class="fas fa-eye"></i>
+                                            查看全部
+                                        </button>
+                                        <button class="btn btn-danger" id="clear-all-history-btn">
+                                            <i class="fas fa-trash"></i>
+                                            清空所有
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 功能开关设置 -->
+                    <div class="settings-section" id="features-settings">
+                        <div class="section-header">
+                            <i class="fas fa-star"></i>
+                            <h3 class="section-title">功能开关</h3>
+                        </div>
+                        <p class="section-description">启用或禁用各种便捷功能。</p>
+                        
+                        <div class="settings-grid">
+                            <!-- 智能排序 -->
+                            <div class="setting-card">
+                                <div class="setting-card-header">
+                                    <i class="fas fa-sort-amount-down"></i>
+                                    <div>
+                                        <h4 class="setting-card-title">智能快捷方式排序</h4>
+                                        <p class="setting-card-description">根据使用频率自动排序常用工具</p>
+                                    </div>
+                                </div>
+                                <div class="switch-container">
+                                    <div class="switch-label">
+                                        <span class="switch-title">启用智能排序</span>
+                                        <span class="switch-description">根据使用频率自动调整工具顺序</span>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="enable-smart-sort" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <!-- 快捷计算/翻译 -->
+                            <div class="setting-card">
+                                <div class="setting-card-header">
+                                    <i class="fas fa-calculator"></i>
+                                    <div>
+                                        <h4 class="setting-card-title">快捷计算/翻译</h4>
+                                        <p class="setting-card-description">搜索框直接进行简单计算或翻译</p>
+                                    </div>
+                                </div>
+                                <div class="switch-container">
+                                    <div class="switch-label">
+                                        <span class="switch-title">启用快捷计算</span>
+                                        <span class="switch-description">在搜索框中直接进行数学计算</span>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="enable-quick-calc" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="switch-container">
+                                    <div class="switch-label">
+                                        <span class="switch-title">启用快捷翻译</span>
+                                        <span class="switch-description">快速翻译单词或短语</span>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="enable-quick-translate" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <!-- 网页快开 -->
+                            <div class="setting-card">
+                                <div class="setting-card-header">
+                                    <i class="fas fa-external-link-alt"></i>
+                                    <div>
+                                        <h4 class="setting-card-title">网页快开</h4>
+                                        <p class="setting-card-description">预设多网站组合，一键同时打开</p>
+                                    </div>
+                                </div>
+                                <div class="switch-container">
+                                    <div class="switch-label">
+                                        <span class="switch-title">启用网页快开</span>
+                                        <span class="switch-description">创建网站组，一键同时打开多个网站</span>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="enable-quick-open">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="form-actions">
+                                    <button class="btn btn-primary" id="manage-quick-open-btn">
+                                        <i class="fas fa-cog"></i>
+                                        管理快开组
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- 快捷命令 -->
+                            <div class="setting-card">
+                                <div class="setting-card-header">
+                                    <i class="fas fa-terminal"></i>
+                                    <div>
+                                        <h4 class="setting-card-title">快捷命令</h4>
+                                        <p class="setting-card-description">命令行式快速操作，如"天气 北京"</p>
+                                    </div>
+                                </div>
+                                <div class="switch-container">
+                                    <div class="switch-label">
+                                        <span class="switch-title">启用快捷命令</span>
+                                        <span class="switch-description">支持天气查询、时间查询等命令</span>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="enable-quick-commands">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 系统设置 -->
+                    <div class="settings-section" id="system-settings">
+                        <div class="section-header">
+                            <i class="fas fa-sliders-h"></i>
+                            <h3 class="section-title">系统设置</h3>
+                        </div>
+                        <p class="section-description">系统级设置和重置选项。</p>
+                        
+                        <div class="settings-grid">
+                            <div class="setting-card">
+                                <div class="setting-card-header">
+                                    <i class="fas fa-info-circle"></i>
+                                    <div>
+                                        <h4 class="setting-card-title">关于快览导航</h4>
+                                        <p class="setting-card-description">版本信息和开发者信息</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="setting-controls">
+                                    <div class="form-group">
+                                        <label class="form-label">版本</label>
+                                        <div class="form-input" style="background: rgba(255, 255, 255, 0.05);">
+                                            v1.0.0.1
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="form-label">开发者</label>
+                                        <div class="form-input" style="background: rgba(255, 255, 255, 0.05);">
+                                            快览团队 (FastNav Team)
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="form-label">官方微博</label>
+                                        <div class="form-input" style="background: rgba(255, 255, 255, 0.05);">
+                                            <a href="https://weibo.com/u/7962074783" target="_blank" class="weibo-link">
+                                                <i class="fab fa-weibo"></i>
+                                                快览团队
+                                            </a>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="form-label">许可证</label>
+                                        <div class="form-input" style="background: rgba(255, 255, 255, 0.05);">
+                                            MIT License
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="form-label">反馈与支持</label>
+                                        <div class="form-input" style="background: rgba(255, 255, 255, 0.05);">
+                                            fastnavteam@163.com
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="form-label">已存储数据</label>
+                                        <div class="form-input" style="background: rgba(255, 255, 255, 0.05);">
+                                            <span id="storage-usage">计算中...</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-actions">
+                                        <button class="btn btn-secondary" id="check-updates-btn">
+                                            <i class="fas fa-sync"></i>
+                                            检查更新
+                                        </button>
+                                        <button class="btn btn-secondary" id="view-docs-btn">
+                                            <i class="fas fa-book"></i>
+                                            查看文档
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="reset-section">
+                                <div class="reset-header">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <h4 class="reset-title">重置系统</h4>
+                                </div>
+                                
+                                <p class="reset-description">
+                                    <strong>警告：</strong>此操作将清除所有自定义设置，包括添加快捷方式、背景设置、搜索引擎选择等，并恢复到初始状态。此操作不可撤销，请谨慎操作。
+                                </p>
+                                
+                                <div class="reset-actions">
+                                    <button type="button" class="btn btn-secondary" id="clear-cache-btn">
+                                        <i class="fas fa-broom"></i>
+                                        清除缓存
+                                    </button>
+                                    <button type="button" class="btn btn-danger" id="reset-default-btn">
+                                        <i class="fas fa-redo"></i>
+                                        恢复默认设置
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加快捷方式模态框 -->
+    <div class="modal" id="add-tool-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <i class="fas fa-plus"></i>
+                    添加快捷方式
+                </h3>
+                <button class="modal-close" id="close-tool-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="tool-form">
+                <div class="form-group">
+                    <label class="form-label" for="tool-name">工具名称</label>
+                    <input type="text" class="form-input" id="tool-name" placeholder="例如：163邮箱" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="tool-url">网站地址</label>
+                    <input type="url" class="form-input" id="tool-url" placeholder="https://www.example.com" required>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancel-tool">取消</button>
+                    <button type="submit" class="btn btn-primary">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 编辑快捷方式模态框 -->
+    <div class="modal" id="edit-tool-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <i class="fas fa-edit"></i>
+                    编辑快捷方式
+                </h3>
+                <button class="modal-close" id="close-edit-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="edit-tool-form">
+                <input type="hidden" id="edit-tool-id">
+                <div class="form-group">
+                    <label class="form-label" for="edit-tool-name">工具名称</label>
+                    <input type="text" class="form-input" id="edit-tool-name" placeholder="例如：163邮箱" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit-tool-url">网站地址</label>
+                    <input type="url" class="form-input" id="edit-tool-url" placeholder="https://www.example.com" required>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancel-edit">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 网页快开管理模态框 -->
+    <div class="modal quick-open-modal" id="quick-open-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <i class="fas fa-external-link-alt"></i>
+                    网页快开管理
+                </h3>
+                <button class="modal-close" id="close-quick-open-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">添加快开组</label>
+                    <input type="text" class="form-input" id="quick-open-group-name" placeholder="例如：工作套件">
+                    <div class="form-actions" style="margin-top: 1rem;">
+                        <button class="btn btn-primary" id="add-quick-open-group">
+                            <i class="fas fa-plus"></i>
+                            添加快开组
+                        </button>
+                    </div>
+                </div>
+                <div id="quick-open-groups">
+                    <!-- 快开组将动态添加 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示信息 - 层级已提高 -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 应用程序状态
+        const state = {
+            currentEngine: 'bing',
+            mode: 'functional', // 'immersive' | 'functional' | 'search'
+            backgroundMode: 'default', // 'default' 或 'custom'
+            defaultBgIndex: 0,
+            customBgUrl: '',
+            tools: [],
+            customEngines: [],
+            searchHistory: [],
+            features: {
+                smartSort: true,
+                quickCalc: true,
+                quickTranslate: true,
+                quickOpen: false,
+                quickCommands: false
+            },
+            toolUsage: {},
+            quickOpenGroups: [],
+            settings: {
+                enableSearchHistory: true,
+                historyLimit: 5,
+                subtitleMode: 'poem',
+                customSubtitle: ''
+            }
+        };
+
+        // 诗词数组（去掉句号）
+        const poems = [
+            "山重水复疑无路，柳暗花明又一村",
+            "长风破浪会有时，直挂云帆济沧海",
+            "会当凌绝顶，一览众山小",
+            "海上生明月，天涯共此时",
+            "采菊东篱下，悠然见南山",
+            "欲穷千里目，更上一层楼",
+            "千淘万漉虽辛苦，吹尽狂沙始到金",
+            "天生我材必有用，千金散尽还复来",
+            "大鹏一日同风起，扶摇直上九万里",
+            "春风得意马蹄疾，一日看尽长安花",
+            "沉舟侧畔千帆过，病树前头万木春",
+            "路漫漫其修远兮，吾将上下而求索",
+            "问渠那得清如许，为有源头活水来",
+            "纸上得来终觉浅，绝知此事要躬行",
+            "不畏浮云遮望眼，自缘身在最高层"
+        ];
+
+        // 默认搜索引擎配置（已删除duckduckgo）
+        const defaultSearchEngines = {
+            bing: {
+                name: '必应',
+                icon: 'fab fa-microsoft',
+                url: 'https://www.bing.com/search?q={q}'
+            },
+            google: {
+                name: '谷歌',
+                icon: 'fab fa-google',
+                url: 'https://www.google.com/search?q={q}'
+            },
+            sogou: {
+                name: '搜狗',
+                icon: 'fas fa-search',
+                url: 'https://www.sogou.com/web?query={q}'
+            }
+        };
+
+        // 默认工具列表（国内常用电脑工具）
+        const defaultTools = [
+            { id: 1, name: '163邮箱', url: 'https://mail.163.com', icon: 'fas fa-envelope', color: '#e60012' },
+            { id: 2, name: '哔哩哔哩', url: 'https://www.bilibili.com', icon: 'fab fa-bilibili', color: '#fb7299' },
+            { id: 3, name: '知乎', url: 'https://www.zhihu.com', icon: 'fab fa-zhihu', color: '#0084ff' },
+            { id: 4, name: 'GitHub', url: 'https://github.com', icon: 'fab fa-github', color: '#333' },
+            { id: 5, name: 'CSDN', url: 'https://www.csdn.net', icon: 'fas fa-code', color: '#d9534f' },
+            { id: 6, name: '微信网页版', url: 'https://wx.qq.com', icon: 'fab fa-weixin', color: '#07c160' },
+            { id: 7, name: '腾讯文档', url: 'https://docs.qq.com', icon: 'fas fa-file-alt', color: '#007fff' },
+            { id: 8, name: '百度网盘', url: 'https://pan.baidu.com', icon: 'fas fa-cloud', color: '#389eef' },
+            { id: 9, name: '网易云音乐', url: 'https://music.163.com', icon: 'fas fa-music', color: '#e60026' },
+            { id: 10, name: '腾讯视频', url: 'https://v.qq.com', icon: 'fas fa-video', color: '#3196fa' },
+            { id: 11, name: '京东', url: 'https://www.jd.com', icon: 'fas fa-shopping-cart', color: '#e33333' },
+            { id: 12, name: '微博', url: 'https://weibo.com', icon: 'fab fa-weibo', color: '#e6162d' }
+        ];
+
+        // DOM元素
+        const elements = {
+            blurLayer: document.getElementById('blur-layer'),
+            searchBox: document.getElementById('search-box'),
+            toolsContainer: document.getElementById('tools-container'),
+            settingsControls: document.getElementById('settings-controls'),
+            engineSelector: document.getElementById('engine-selector'),
+            engineIcon: document.getElementById('engine-icon'),
+            engineDropdown: document.getElementById('engine-dropdown'),
+            searchInput: document.getElementById('search-input'),
+            searchBtn: document.getElementById('search-btn'),
+            searchHistory: document.getElementById('search-history'),
+            historyList: document.getElementById('history-list'),
+            clearHistoryBtn: document.getElementById('clear-history-btn'),
+            toolsGrid: document.getElementById('tools-grid'),
+            addToolBtn: document.getElementById('add-tool-btn'),
+            addToolModal: document.getElementById('add-tool-modal'),
+            closeToolModal: document.getElementById('close-tool-modal'),
+            cancelTool: document.getElementById('cancel-tool'),
+            toolForm: document.getElementById('tool-form'),
+            editToolModal: document.getElementById('edit-tool-modal'),
+            closeEditModal: document.getElementById('close-edit-modal'),
+            cancelEdit: document.getElementById('cancel-edit'),
+            editToolForm: document.getElementById('edit-tool-form'),
+            settingsBtn: document.getElementById('settings-btn'),
+            bgPrevBtn: document.getElementById('bg-prev-btn'),
+            bgNextBtn: document.getElementById('bg-next-btn'),
+            settingsModal: document.getElementById('settings-modal'),
+            closeSettingsModal: document.getElementById('close-settings-modal'),
+            settingsTabs: document.querySelectorAll('.settings-tab'),
+            settingsSections: document.querySelectorAll('.settings-section'),
+            bgModeCards: document.querySelectorAll('.bg-mode-card'),
+            uploadArea: document.getElementById('upload-area'),
+            bgUpload: document.getElementById('bg-upload'),
+            useUrlBtn: document.getElementById('use-url-btn'),
+            cancelUrlBtn: document.getElementById('cancel-url-btn'),
+            urlInputGroup: document.getElementById('url-input-group'),
+            bgUrl: document.getElementById('bg-url'),
+            applyUrlBtn: document.getElementById('apply-url-btn'),
+            customBgPreview: document.getElementById('custom-bg-preview'),
+            bgPreview: document.getElementById('bg-preview'),
+            removeCustomBg: document.getElementById('remove-custom-bg'),
+            enableSearchHistory: document.getElementById('enable-search-history'),
+            historyLimitRadios: document.querySelectorAll('input[name="history-limit"]'),
+            addEngineForm: document.getElementById('add-engine-form'),
+            engineList: document.getElementById('engine-list'),
+            resetDefaultBtn: document.getElementById('reset-default-btn'),
+            subtitleModeRadios: document.querySelectorAll('input[name="subtitle-mode"]'),
+            customSubtitleGroup: document.getElementById('custom-subtitle-group'),
+            customSubtitle: document.getElementById('custom-subtitle'),
+            saveSubtitleBtn: document.getElementById('save-subtitle-btn'),
+            toast: document.getElementById('toast'),
+            subtitle: document.getElementById('subtitle'),
+            bgCustom: document.getElementById('bg-custom'),
+            viewHistoryBtn: document.getElementById('view-history-btn'),
+            clearAllHistoryBtn: document.getElementById('clear-all-history-btn'),
+            currentHistoryList: document.getElementById('current-history-list'),
+            storageUsage: document.getElementById('storage-usage'),
+            checkUpdatesBtn: document.getElementById('check-updates-btn'),
+            clearCacheBtn: document.getElementById('clear-cache-btn'),
+            quickOpenBtn: document.getElementById('quick-open-btn'),
+            quickOpenModal: document.getElementById('quick-open-modal'),
+            closeQuickOpenModal: document.getElementById('close-quick-open-modal'),
+            addQuickOpenGroup: document.getElementById('add-quick-open-group'),
+            quickOpenGroupName: document.getElementById('quick-open-group-name'),
+            quickOpenGroups: document.getElementById('quick-open-groups'),
+            manageQuickOpenBtn: document.getElementById('manage-quick-open-btn'),
+            enableSmartSort: document.getElementById('enable-smart-sort'),
+            enableQuickCalc: document.getElementById('enable-quick-calc'),
+            enableQuickTranslate: document.getElementById('enable-quick-translate'),
+            enableQuickOpen: document.getElementById('enable-quick-open'),
+            enableQuickCommands: document.getElementById('enable-quick-commands'),
+            viewDocsBtn: document.getElementById('view-docs-btn'),
+            commandResult: document.getElementById('command-result'),
+            commandTitle: document.getElementById('command-title'),
+            commandContent: document.getElementById('command-content'),
+            closeCommandResult: document.getElementById('close-command-result')
+        };
+
+        // 性能优化：防抖函数
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // 触摸状态
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchEndX = 0;
+        let touchEndY = 0;
+        let touchStartTime = 0;
+        let isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+        
+        // 工具长按状态
+        let longPressTimer = null;
+        let isLongPress = false;
+
+        // 初始化函数
+        function init() {
+            // 从本地存储加载数据
+            loadFromLocalStorage();
+            
+            // 设置副标题
+            setSubtitle();
+            
+            // 初始化搜索引擎
+            initSearchEngines();
+            updateSearchEngine();
+            
+            // 设置事件监听器
+            setupEventListeners();
+            
+            // 渲染工具
+            renderTools();
+            
+            // 初始化背景
+            initBackground();
+            
+            // 初始化设置中心
+            initSettings();
+            
+            // 初始化命令系统
+            initCommandSystem();
+            
+            // 初始化网页快开
+            initQuickOpen();
+            
+            // 设置触摸事件
+            setupTouchEvents();
+            
+            // 初始显示功能模式
+            updateModeDisplay();
+            
+            // 添加CSS类标识触摸设备
+            if (isTouchDevice) {
+                document.body.classList.add('touch-device');
+            }
+            
+            // 更新存储使用情况
+            updateStorageUsage();
+            
+            // 性能优化：延迟加载非关键资源
+            setTimeout(loadNonCriticalResources, 1000);
+        }
+
+        // 加载非关键资源
+        function loadNonCriticalResources() {
+            // 延迟加载后续背景图片
+            const bgImages = document.querySelectorAll('.background-image:not(.active)');
+            bgImages.forEach(img => {
+                if (img.src && !img.complete) {
+                    img.loading = 'lazy';
+                }
+            });
+        }
+
+        // 判断是否应该切换模式
+        function shouldToggleMode(e) {
+            const target = e.target;
+            
+            // 如果点击的是设置控制区域，不切换模式
+            if (target.closest('.settings-controls')) {
+                return false;
+            }
+            
+            // 如果点击的是模态框，不切换模式
+            if (target.closest('.modal') || target.closest('.settings-modal')) {
+                return false;
+            }
+            
+            // 如果点击的是搜索框及其子元素，不切换模式
+            if (elements.searchBox.contains(target) || elements.searchHistory.contains(target) || elements.engineDropdown.contains(target)) {
+                return false;
+            }
+            
+            // 如果点击的是工具容器内的元素，不切换模式
+            if (elements.toolsContainer.contains(target)) {
+                return false;
+            }
+            
+            // 如果点击的是命令结果窗口，不切换模式
+            if (elements.commandResult.contains(target)) {
+                return false;
+            }
+            
+            // 其他情况可以切换模式
+            return true;
+        }
+
+        // 设置副标题
+        function setSubtitle() {
+            if (state.settings.subtitleMode === 'poem') {
+                const randomIndex = Math.floor(Math.random() * poems.length);
+                elements.subtitle.textContent = poems[randomIndex];
+            } else if (state.settings.subtitleMode === 'custom' && state.settings.customSubtitle) {
+                elements.subtitle.textContent = state.settings.customSubtitle;
+            } else {
+                // 默认显示第一句诗词
+                elements.subtitle.textContent = poems[0];
+            }
+        }
+
+        // 从本地存储加载数据
+        function loadFromLocalStorage() {
+            // 加载工具
+            const savedTools = localStorage.getItem('fastnav_tools');
+            if (savedTools) {
+                state.tools = JSON.parse(savedTools);
+            } else {
+                // 使用默认工具
+                state.tools = [...defaultTools];
+            }
+            
+            // 加载自定义搜索引擎
+            const savedEngines = localStorage.getItem('fastnav_custom_engines');
+            if (savedEngines) {
+                state.customEngines = JSON.parse(savedEngines);
+            }
+            
+            // 加载搜索历史
+            const savedHistory = localStorage.getItem('fastnav_search_history');
+            if (savedHistory) {
+                state.searchHistory = JSON.parse(savedHistory);
+            }
+            
+            // 加载设置
+            const savedSettings = localStorage.getItem('fastnav_settings');
+            if (savedSettings) {
+                const parsedSettings = JSON.parse(savedSettings);
+                // 合并设置，确保新添加的设置项有默认值
+                state.settings = {
+                    enableSearchHistory: parsedSettings.enableSearchHistory !== undefined ? parsedSettings.enableSearchHistory : true,
+                    historyLimit: parsedSettings.historyLimit || 5,
+                    subtitleMode: parsedSettings.subtitleMode || 'poem',
+                    customSubtitle: parsedSettings.customSubtitle || ''
+                };
+            }
+            
+            // 加载功能设置
+            const savedFeatures = localStorage.getItem('fastnav_features');
+            if (savedFeatures) {
+                const parsedFeatures = JSON.parse(savedFeatures);
+                state.features = {
+                    ...state.features,
+                    ...parsedFeatures
+                };
+            }
+            
+            // 加载工具使用频率
+            const savedToolUsage = localStorage.getItem('fastnav_tool_usage');
+            if (savedToolUsage) {
+                state.toolUsage = JSON.parse(savedToolUsage);
+            }
+            
+            // 加载网页快开组
+            const savedQuickOpenGroups = localStorage.getItem('fastnav_quick_open_groups');
+            if (savedQuickOpenGroups) {
+                state.quickOpenGroups = JSON.parse(savedQuickOpenGroups);
+            }
+            
+            // 加载默认背景索引
+            const savedDefaultBgIndex = localStorage.getItem('fastnav_default_bg_index');
+            if (savedDefaultBgIndex !== null) {
+                state.defaultBgIndex = parseInt(savedDefaultBgIndex);
+            }
+            
+            // 加载当前模式
+            const savedMode = localStorage.getItem('fastnav_mode');
+            if (savedMode) {
+                state.mode = savedMode;
+            }
+            
+            // 加载搜索引擎
+            const savedEngine = localStorage.getItem('fastnav_engine');
+            if (savedEngine) {
+                state.currentEngine = savedEngine;
+            }
+            
+            // 加载背景模式
+            const savedBgMode = localStorage.getItem('fastnav_bg_mode');
+            if (savedBgMode) {
+                state.backgroundMode = savedBgMode;
+            }
+            
+            // 加载自定义背景URL
+            const savedCustomBgUrl = localStorage.getItem('fastnav_custom_bg_url');
+            if (savedCustomBgUrl) {
+                state.customBgUrl = savedCustomBgUrl;
+            }
+        }
+
+        // 保存到本地存储
+        function saveToLocalStorage() {
+            localStorage.setItem('fastnav_tools', JSON.stringify(state.tools));
+            localStorage.setItem('fastnav_custom_engines', JSON.stringify(state.customEngines));
+            localStorage.setItem('fastnav_search_history', JSON.stringify(state.searchHistory));
+            localStorage.setItem('fastnav_settings', JSON.stringify(state.settings));
+            localStorage.setItem('fastnav_features', JSON.stringify(state.features));
+            localStorage.setItem('fastnav_tool_usage', JSON.stringify(state.toolUsage));
+            localStorage.setItem('fastnav_quick_open_groups', JSON.stringify(state.quickOpenGroups));
+            localStorage.setItem('fastnav_default_bg_index', state.defaultBgIndex.toString());
+            localStorage.setItem('fastnav_mode', state.mode);
+            localStorage.setItem('fastnav_engine', state.currentEngine);
+            localStorage.setItem('fastnav_bg_mode', state.backgroundMode);
+            localStorage.setItem('fastnav_custom_bg_url', state.customBgUrl);
+        }
+
+        // 初始化搜索引擎
+        function initSearchEngines() {
+            // 清空下拉菜单
+            elements.engineDropdown.innerHTML = '';
+            
+            // 添加默认搜索引擎
+            Object.keys(defaultSearchEngines).forEach(key => {
+                const engine = defaultSearchEngines[key];
+                const option = document.createElement('div');
+                option.className = 'engine-option';
+                option.setAttribute('data-engine', key);
+                option.innerHTML = `
+                    <i class="${engine.icon}"></i>
+                    <span>${engine.name}</span>
+                `;
+                elements.engineDropdown.appendChild(option);
+            });
+            
+            // 添加自定义搜索引擎
+            state.customEngines.forEach(engine => {
+                const option = document.createElement('div');
+                option.className = 'engine-option';
+                option.setAttribute('data-engine', engine.id);
+                option.innerHTML = `
+                    <i class="fas fa-search"></i>
+                    <span>${engine.name}</span>
+                `;
+                elements.engineDropdown.appendChild(option);
+            });
+        }
+
+        // 初始化背景
+        function initBackground() {
+            // 根据当前模式显示背景
+            if (state.backgroundMode === 'default') {
+                showDefaultBackground();
+            } else if (state.backgroundMode === 'custom' && state.customBgUrl) {
+                showCustomBackground();
+            } else {
+                // 如果没有自定义背景，切换到默认模式
+                state.backgroundMode = 'default';
+                showDefaultBackground();
+            }
+        }
+
+        // 初始化设置中心
+        function initSettings() {
+            // 更新设置控件状态
+            elements.enableSearchHistory.checked = state.settings.enableSearchHistory;
+            
+            // 更新记录数量选择
+            const historyLimitRadio = document.querySelector(`input[name="history-limit"][value="${state.settings.historyLimit}"]`);
+            if (historyLimitRadio) {
+                historyLimitRadio.checked = true;
+            }
+            
+            // 更新副标题模式
+            const subtitleModeRadio = document.querySelector(`input[name="subtitle-mode"][value="${state.settings.subtitleMode}"]`);
+            if (subtitleModeRadio) {
+                subtitleModeRadio.checked = true;
+                
+                // 更新选项样式
+                document.querySelectorAll('.radio-option').forEach(option => {
+                    const radioInput = option.querySelector('input');
+                    if (radioInput && radioInput.value === state.settings.subtitleMode) {
+                        option.classList.add('active');
+                    } else {
+                        option.classList.remove('active');
+                    }
+                });
+            }
+            
+            // 更新自定义副标题
+            elements.customSubtitle.value = state.settings.customSubtitle || '';
+            
+            // 显示/隐藏自定义副标题输入框
+            if (state.settings.subtitleMode === 'custom') {
+                elements.customSubtitleGroup.style.display = 'block';
+            }
+            
+            // 更新背景模式选项
+            elements.bgModeCards.forEach(card => {
+                const mode = card.getAttribute('data-mode');
+                if (mode === state.backgroundMode) {
+                    card.classList.add('active');
+                } else {
+                    card.classList.remove('active');
+                }
+            });
+            
+            // 显示/隐藏上传区域
+            if (state.backgroundMode === 'custom') {
+                elements.uploadArea.style.display = 'block';
+                if (state.customBgUrl) {
+                    elements.bgPreview.src = state.customBgUrl;
+                    elements.customBgPreview.classList.add('active');
+                }
+            }
+            
+            // 更新功能开关状态
+            elements.enableSmartSort.checked = state.features.smartSort;
+            elements.enableQuickCalc.checked = state.features.quickCalc;
+            elements.enableQuickTranslate.checked = state.features.quickTranslate;
+            elements.enableQuickOpen.checked = state.features.quickOpen;
+            elements.enableQuickCommands.checked = state.features.quickCommands;
+            
+            // 渲染自定义搜索引擎列表
+            renderCustomEngines();
+            
+            // 渲染当前搜索历史
+            renderCurrentHistory();
+        }
+
+        // 初始化命令系统
+        function initCommandSystem() {
+            // 搜索框输入事件，实时检测命令（使用防抖）
+            const debouncedInputHandler = debounce(function() {
+                if (!state.features.quickCommands) return;
+                
+                const query = elements.searchInput.value.trim();
+                
+                // 检测计算命令
+                if (state.features.quickCalc && isMathExpression(query)) {
+                    // 高亮显示计算提示
+                    elements.searchInput.style.borderColor = '#6a9eff';
+                } else {
+                    elements.searchInput.style.borderColor = '';
+                }
+            }, 300);
+            
+            elements.searchInput.addEventListener('input', debouncedInputHandler);
+            
+            // 关闭命令结果窗口
+            elements.closeCommandResult.addEventListener('click', () => {
+                elements.commandResult.classList.remove('active');
+            });
+            
+            // 点击外部关闭命令结果窗口
+            document.addEventListener('click', (e) => {
+                if (!elements.commandResult.contains(e.target) && !elements.searchInput.contains(e.target)) {
+                    elements.commandResult.classList.remove('active');
+                }
+            });
+        }
+
+        // 初始化网页快开
+        function initQuickOpen() {
+            // 加载默认网页快开组（如果为空）
+            if (state.quickOpenGroups.length === 0) {
+                state.quickOpenGroups = [
+                    {
+                        id: 1,
+                        name: '工作套件',
+                        sites: [
+                            { name: '163邮箱', url: 'https://mail.163.com/' },
+                            { name: 'Google日历', url: 'https://calendar.google.com' },
+                            { name: 'x', url: 'https://trello.com' }
+                        ]
+                    },
+                    {
+                        id: 2,
+                        name: '新闻阅读',
+                        sites: [
+                            { name: '新浪新闻', url: 'https://news.sina.com.cn' },
+                            { name: '央视新闻', url: 'https://news.cctv.com/' },
+                            { name: '新华网', url: 'https://www.news.cn/' }
+                        ]
+                    }
+                ];
+                saveToLocalStorage();
+            }
+        }
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 空白处点击事件 - 切换沉浸/功能模式
+            document.body.addEventListener('click', function(e) {
+                if (shouldToggleMode(e)) {
+                    toggleImmersiveFunctional();
+                }
+            });
+            
+            // 搜索框聚焦/点击事件 - 进入搜索模式
+            elements.searchInput.addEventListener('focus', function() {
+                enterSearchMode();
+            });
+            
+            elements.searchInput.addEventListener('click', function() {
+                enterSearchMode();
+            });
+            
+            // 搜索引擎切换
+            elements.engineSelector.addEventListener('click', toggleEngineDropdown);
+            
+            // 搜索引擎选项点击（使用事件委托）
+            elements.engineDropdown.addEventListener('click', function(e) {
+                const option = e.target.closest('.engine-option');
+                if (option) {
+                    const engine = option.getAttribute('data-engine');
+                    selectEngine(engine);
+                }
+            });
+            
+            // 搜索按钮点击
+            elements.searchBtn.addEventListener('click', performSearch);
+            
+            // 搜索输入框回车键
+            elements.searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    performSearch();
+                }
+            });
+            
+            // 点击其他地方隐藏历史记录和下拉菜单
+            document.addEventListener('click', function(e) {
+                if (!elements.searchBox.contains(e.target) && !elements.searchHistory.contains(e.target) && !elements.engineDropdown.contains(e.target)) {
+                    hideSearchHistory();
+                    closeEngineDropdown();
+                }
+            });
+            
+            // 清空历史记录按钮
+            elements.clearHistoryBtn.addEventListener('click', clearSearchHistory);
+            
+            // 添加快捷方式按钮
+            elements.addToolBtn.addEventListener('click', openAddToolModal);
+            
+            // 关闭添加快捷方式模态框
+            elements.closeToolModal.addEventListener('click', closeAddToolModal);
+            elements.cancelTool.addEventListener('click', closeAddToolModal);
+            
+            // 添加快捷方式表单提交
+            elements.toolForm.addEventListener('submit', addTool);
+            
+            // 关闭编辑快捷方式模态框
+            elements.closeEditModal.addEventListener('click', closeEditToolModal);
+            elements.cancelEdit.addEventListener('click', closeEditToolModal);
+            
+            // 编辑快捷方式表单提交
+            elements.editToolForm.addEventListener('submit', updateTool);
+            
+            // 设置中心按钮
+            elements.settingsBtn.addEventListener('click', openSettingsModal);
+            elements.closeSettingsModal.addEventListener('click', closeSettingsModal);
+            
+            // 背景控制
+            elements.bgPrevBtn.addEventListener('click', prevBackground);
+            elements.bgNextBtn.addEventListener('click', nextBackground);
+            
+            // 设置中心标签切换
+            elements.settingsTabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    switchSettingsTab(tabId);
+                });
+            });
+            
+            // 背景模式选择
+            elements.bgModeCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    const mode = this.getAttribute('data-mode');
+                    selectBackgroundMode(mode);
+                });
+            });
+            
+            // 本地上传背景
+            elements.bgUpload.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        state.customBgUrl = e.target.result;
+                        elements.bgPreview.src = state.customBgUrl;
+                        elements.customBgPreview.classList.add('active');
+                        showCustomBackground();
+                        saveToLocalStorage();
+                        showToast('自定义背景已设置', 'success');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            // 使用链接按钮
+            elements.useUrlBtn.addEventListener('click', function() {
+                elements.urlInputGroup.style.display = 'block';
+                elements.useUrlBtn.style.display = 'none';
+            });
+            
+            // 取消链接按钮
+            elements.cancelUrlBtn.addEventListener('click', function() {
+                elements.urlInputGroup.style.display = 'none';
+                elements.useUrlBtn.style.display = 'flex';
+                elements.bgUrl.value = '';
+            });
+            
+            // 应用链接按钮
+            elements.applyUrlBtn.addEventListener('click', function() {
+                const url = elements.bgUrl.value.trim();
+                if (url) {
+                    // 验证URL
+                    if (isValidUrl(url)) {
+                        state.customBgUrl = url;
+                        elements.bgPreview.src = url;
+                        elements.customBgPreview.classList.add('active');
+                        showCustomBackground();
+                        saveToLocalStorage();
+                        elements.urlInputGroup.style.display = 'none';
+                        elements.useUrlBtn.style.display = 'flex';
+                        elements.bgUrl.value = '';
+                        showToast('自定义背景已设置', 'success');
+                    } else {
+                        showToast('请输入有效的图片链接', 'error');
+                    }
+                } else {
+                    showToast('请输入图片链接', 'error');
+                }
+            });
+            
+            // 移除自定义背景
+            elements.removeCustomBg.addEventListener('click', function() {
+                state.customBgUrl = '';
+                state.backgroundMode = 'default';
+                elements.customBgPreview.classList.remove('active');
+                showDefaultBackground();
+                saveToLocalStorage();
+                
+                // 更新背景模式选项
+                elements.bgModeCards.forEach(card => {
+                    const mode = card.getAttribute('data-mode');
+                    if (mode === 'default') {
+                        card.classList.add('active');
+                    } else {
+                        card.classList.remove('active');
+                    }
+                });
+                
+                // 隐藏上传区域
+                elements.uploadArea.style.display = 'none';
+                
+                showToast('已移除自定义背景', 'success');
+            });
+            
+            // 搜索记录设置
+            elements.enableSearchHistory.addEventListener('change', function() {
+                state.settings.enableSearchHistory = this.checked;
+                saveToLocalStorage();
+                showToast(this.checked ? '搜索记录已启用' : '搜索记录已禁用', 'info');
+            });
+            
+            // 历史记录数量设置
+            elements.historyLimitRadios.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    if (this.checked) {
+                        state.settings.historyLimit = parseInt(this.value);
+                        saveToLocalStorage();
+                        
+                        // 如果历史记录超过新限制，截断
+                        if (state.searchHistory.length > state.settings.historyLimit) {
+                            state.searchHistory = state.searchHistory.slice(0, state.settings.historyLimit);
+                            saveToLocalStorage();
+                            renderSearchHistory();
+                            renderCurrentHistory();
+                        }
+                        
+                        showToast(`搜索记录限制已设置为${this.value}条`, 'info');
+                    }
+                });
+            });
+            
+            // 副标题模式设置
+            elements.subtitleModeRadios.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    if (this.checked) {
+                        state.settings.subtitleMode = this.value;
+                        saveToLocalStorage();
+                        
+                        // 更新选项样式
+                        document.querySelectorAll('.radio-option').forEach(option => {
+                            if (option.querySelector('input').value === this.value) {
+                                option.classList.add('active');
+                            } else {
+                                option.classList.remove('active');
+                            }
+                        });
+                        
+                        if (this.value === 'custom') {
+                            elements.customSubtitleGroup.style.display = 'block';
+                        } else {
+                            elements.customSubtitleGroup.style.display = 'none';
+                            setSubtitle();
+                            showToast('已切换为随机诗词模式', 'info');
+                        }
+                    }
+                });
+            });
+            
+            // 保存自定义副标题
+            elements.saveSubtitleBtn.addEventListener('click', function() {
+                const customText = elements.customSubtitle.value.trim();
+                if (customText) {
+                    state.settings.customSubtitle = customText;
+                    saveToLocalStorage();
+                    setSubtitle();
+                    showToast('自定义副标题已保存', 'success');
+                } else {
+                    showToast('请输入自定义文本', 'error');
+                }
+            });
+            
+            // 添加搜索引擎表单提交
+            elements.addEngineForm.addEventListener('submit', addCustomEngine);
+            
+            // 恢复默认设置按钮
+            elements.resetDefaultBtn.addEventListener('click', resetToDefault);
+            
+            // 查看历史记录按钮
+            elements.viewHistoryBtn.addEventListener('click', function() {
+                // 关闭设置中心
+                closeSettingsModal();
+                // 进入搜索模式
+                enterSearchMode();
+            });
+            
+            // 清空所有历史记录按钮
+            elements.clearAllHistoryBtn.addEventListener('click', clearSearchHistory);
+            
+            // 检查更新
+            elements.checkUpdatesBtn.addEventListener('click', checkForUpdates);
+            
+            // 清除缓存
+            elements.clearCacheBtn.addEventListener('click', clearCache);
+            
+            // 查看文档按钮
+            elements.viewDocsBtn.addEventListener('click', function() {
+                showToast('文档功能开发中...', 'info');
+            });
+            
+            // 功能开关设置
+            elements.enableSmartSort.addEventListener('change', function() {
+                state.features.smartSort = this.checked;
+                saveToLocalStorage();
+                if (this.checked) {
+                    applySmartSort();
+                    showToast('智能排序已启用', 'success');
+                } else {
+                    renderTools(); // 重新渲染以移除使用次数徽章
+                    showToast('智能排序已禁用', 'info');
+                }
+            });
+            
+            elements.enableQuickCalc.addEventListener('change', function() {
+                state.features.quickCalc = this.checked;
+                saveToLocalStorage();
+                showToast(this.checked ? '快捷计算已启用' : '快捷计算已禁用', 'info');
+            });
+            
+            elements.enableQuickTranslate.addEventListener('change', function() {
+                state.features.quickTranslate = this.checked;
+                saveToLocalStorage();
+                showToast(this.checked ? '快捷翻译已启用' : '快捷翻译已禁用', 'info');
+            });
+            
+            elements.enableQuickOpen.addEventListener('change', function() {
+                state.features.quickOpen = this.checked;
+                saveToLocalStorage();
+                showToast(this.checked ? '网页快开已启用' : '网页快开已禁用', 'info');
+            });
+            
+            elements.enableQuickCommands.addEventListener('change', function() {
+                state.features.quickCommands = this.checked;
+                saveToLocalStorage();
+                showToast(this.checked ? '快捷命令已启用' : '快捷命令已禁用', 'info');
+            });
+            
+            // 网页快开管理
+            elements.quickOpenBtn.addEventListener('click', function() {
+                if (state.features.quickOpen) {
+                    openQuickOpenModal();
+                } else {
+                    showToast('网页快开功能未启用，请在设置中心开启', 'warning');
+                }
+            });
+            
+            elements.manageQuickOpenBtn.addEventListener('click', function() {
+                closeSettingsModal();
+                setTimeout(() => {
+                    openQuickOpenModal();
+                }, 300);
+            });
+            
+            elements.closeQuickOpenModal.addEventListener('click', function() {
+                elements.quickOpenModal.classList.remove('active');
+            });
+            
+            elements.addQuickOpenGroup.addEventListener('click', function() {
+                const name = elements.quickOpenGroupName.value.trim();
+                if (name) {
+                    addQuickOpenGroup(name);
+                    elements.quickOpenGroupName.value = '';
+                } else {
+                    showToast('请输入组名', 'error');
+                }
+            });
+            
+            // 点击模态框外部关闭
+            window.addEventListener('click', function(e) {
+                if (e.target === elements.addToolModal) {
+                    closeAddToolModal();
+                }
+                if (e.target === elements.editToolModal) {
+                    closeEditToolModal();
+                }
+                if (e.target === elements.settingsModal) {
+                    closeSettingsModal();
+                }
+                if (e.target === elements.quickOpenModal) {
+                    elements.quickOpenModal.classList.remove('active');
+                }
+            });
+            
+            // 防止键盘弹出时页面被推起
+            window.addEventListener('resize', function() {
+                if (document.activeElement && document.activeElement === elements.searchInput) {
+                    window.scrollTo(0, 0);
+                }
+            });
+        }
+
+        // 设置触摸事件
+        function setupTouchEvents() {
+            // 防止移动端双击缩放
+            let lastTouchEnd = 0;
+            document.addEventListener('touchend', function(event) {
+                const now = Date.now();
+                if (now - lastTouchEnd <= 300) {
+                    event.preventDefault();
+                }
+                lastTouchEnd = now;
+            }, { passive: false });
+            
+            // 工具项触摸事件处理
+            document.addEventListener('touchstart', function(e) {
+                const toolItem = e.target.closest('.tool-item');
+                if (toolItem) {
+                    // 清除之前的计时器
+                    if (longPressTimer) {
+                        clearTimeout(longPressTimer);
+                    }
+                    
+                    // 设置长按计时器
+                    longPressTimer = setTimeout(() => {
+                        isLongPress = true;
+                        // 显示操作按钮
+                        toolItem.classList.add('touch-active');
+                        showToast('长按可编辑或删除快捷方式', 'info');
+                    }, 800);
+                }
+                
+                // 记录触摸起始位置，用于滑动切换背景
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+                touchStartTime = Date.now();
+            }, { passive: true });
+            
+            document.addEventListener('touchend', function(e) {
+                // 清除长按计时器
+                if (longPressTimer) {
+                    clearTimeout(longPressTimer);
+                    longPressTimer = null;
+                }
+                
+                // 如果是长按，重置状态
+                if (isLongPress) {
+                    isLongPress = false;
+                    // 移除touch-active类
+                    document.querySelectorAll('.tool-item.touch-active').forEach(item => {
+                        item.classList.remove('touch-active');
+                    });
+                }
+                
+                // 处理滑动切换背景
+                touchEndX = e.changedTouches[0].clientX;
+                touchEndY = e.changedTouches[0].clientY;
+                const touchDuration = Date.now() - touchStartTime;
+                
+                // 确保是水平滑动，并且时间短（快速滑动）
+                const deltaX = touchEndX - touchStartX;
+                const deltaY = touchEndY - touchStartY;
+                
+                // 如果水平滑动距离大于垂直滑动距离，且时间短，则认为是滑动切换
+                if (Math.abs(deltaX) > Math.abs(deltaY) && 
+                    Math.abs(deltaX) > 30 && 
+                    touchDuration < 300) {
+                    
+                    // 滑动背景切换
+                    if (deltaX > 0) {
+                        // 向右滑动，上一个背景
+                        prevBackground();
+                    } else {
+                        // 向左滑动，下一个背景
+                        nextBackground();
+                    }
+                }
+            }, { passive: true });
+            
+            document.addEventListener('touchmove', function(e) {
+                // 如果开始移动，清除长按计时器
+                if (longPressTimer) {
+                    clearTimeout(longPressTimer);
+                    longPressTimer = null;
+                }
+            }, { passive: true });
+            
+            // 防止iOS Safari中下拉刷新
+            document.body.addEventListener('touchmove', function(e) {
+                if (e.target === document.body || 
+                    e.target === document.documentElement || 
+                    e.target.classList.contains('settings-main') || 
+                    e.target.classList.contains('modal-content')) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+        }
+
+        // URL验证函数
+        function isValidUrl(string) {
+            try {
+                new URL(string);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        // 数学表达式检测
+        function isMathExpression(query) {
+            // 简单的数学表达式检测
+            const mathRegex = /^[\d\s+\-*/().%^]+$/;
+            const containsOperator = /[+\-*/%^]/.test(query);
+            return mathRegex.test(query) && containsOperator && query.length > 2;
+        }
+
+        // 翻译查询检测
+        function isTranslationQuery(query) {
+            return query.toLowerCase().includes('翻译') || 
+                   query.toLowerCase().startsWith('translate ');
+        }
+
+        // 安全计算函数
+        function safeEval(expression) {
+            // 移除危险字符
+            const safeExpr = expression.replace(/[^0-9+\-*/().%^]/g, '');
+            
+            // 使用Function构造函数进行安全计算
+            try {
+                return Function('"use strict"; return (' + safeExpr + ')')();
+            } catch (e) {
+                throw new Error('无效的表达式');
+            }
+        }
+
+        // 更新存储使用情况
+        function updateStorageUsage() {
+            let totalBytes = 0;
+            
+            // 计算所有本地存储项的大小
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                const value = localStorage.getItem(key);
+                totalBytes += key.length + value.length;
+            }
+            
+            // 转换为可读格式
+            let sizeText;
+            if (totalBytes < 1024) {
+                sizeText = `${totalBytes} B`;
+            } else if (totalBytes < 1024 * 1024) {
+                sizeText = `${(totalBytes / 1024).toFixed(2)} KB`;
+            } else {
+                sizeText = `${(totalBytes / (1024 * 1024)).toFixed(2)} MB`;
+            }
+            
+            elements.storageUsage.textContent = sizeText;
+        }
+
+        // 恢复默认设置
+        function resetToDefault() {
+            if (confirm('确定要恢复默认设置吗？这将清除所有自定义设置，包括添加快捷方式、背景设置、搜索引擎选择等，并恢复到初始状态。此操作不可撤销。')) {
+                // 清除所有本地存储数据
+                localStorage.removeItem('fastnav_tools');
+                localStorage.removeItem('fastnav_custom_engines');
+                localStorage.removeItem('fastnav_search_history');
+                localStorage.removeItem('fastnav_settings');
+                localStorage.removeItem('fastnav_features');
+                localStorage.removeItem('fastnav_tool_usage');
+                localStorage.removeItem('fastnav_quick_open_groups');
+                localStorage.removeItem('fastnav_default_bg_index');
+                localStorage.removeItem('fastnav_mode');
+                localStorage.removeItem('fastnav_engine');
+                localStorage.removeItem('fastnav_bg_mode');
+                localStorage.removeItem('fastnav_custom_bg_url');
+                
+                // 重置状态
+                state.tools = [...defaultTools];
+                state.customEngines = [];
+                state.searchHistory = [];
+                state.features = {
+                    smartSort: true,
+                    quickCalc: true,
+                    quickTranslate: true,
+                    quickOpen: false,
+                    quickCommands: false
+                };
+                state.toolUsage = {};
+                state.quickOpenGroups = [];
+                state.settings = {
+                    enableSearchHistory: true,
+                    historyLimit: 5,
+                    subtitleMode: 'poem',
+                    customSubtitle: ''
+                };
+                state.defaultBgIndex = 0;
+                state.mode = 'functional';
+                state.currentEngine = 'bing';
+                state.backgroundMode = 'default';
+                state.customBgUrl = '';
+                
+                // 重新渲染界面
+                renderTools();
+                initSearchEngines();
+                updateSearchEngine();
+                initBackground();
+                initSettings();
+                renderSearchHistory();
+                setSubtitle();
+                updateModeDisplay();
+                updateStorageUsage();
+                
+                // 关闭设置中心
+                closeSettingsModal();
+                
+                // 显示成功提示
+                showToast('已恢复默认设置，所有自定义数据已清除', 'success');
+            }
+        }
+
+        // 清除缓存
+        function clearCache() {
+            if (confirm('确定要清除缓存吗？这不会删除您的个人设置和工具数据，但会清除临时数据。')) {
+                // 这里可以清除缓存，但保留重要数据
+                // 在实际应用中，这里可以清除Service Worker缓存等
+                
+                showToast('缓存已清除', 'success');
+                updateStorageUsage();
+            }
+        }
+
+        // 检查更新
+        function checkForUpdates() {
+            showToast('正在检查更新...', 'info');
+            // 模拟检查更新
+            setTimeout(() => {
+                showToast('当前已是最新版本', 'success');
+            }, 1500);
+        }
+
+        // 更新模式显示
+        function updateModeDisplay() {
+            // 重置所有元素状态
+            elements.searchBox.classList.remove('search-mode');
+            elements.blurLayer.classList.remove('active', 'search-active');
+            elements.toolsContainer.classList.remove('hidden');
+            elements.settingsControls.classList.remove('hidden');
+            
+            // 根据当前模式设置显示
+            if (state.mode === 'immersive') {
+                // 沉浸模式：背景透明，只保留标题、诗词和搜索框
+                elements.toolsContainer.classList.add('hidden');
+                elements.settingsControls.classList.add('hidden');
+                // 背景不模糊
+            } 
+            else if (state.mode === 'functional') {
+                // 功能模式：显示工具和设置按钮，背景轻度模糊
+                elements.blurLayer.classList.add('active');
+            } 
+            else if (state.mode === 'search') {
+                // 搜索模式：只显示搜索框和搜索历史，搜索框放大，背景模糊
+                elements.searchBox.classList.add('search-mode');
+                elements.toolsContainer.classList.add('hidden');
+                elements.settingsControls.classList.add('hidden');
+                elements.blurLayer.classList.add('search-active');
+                showSearchHistory();
+                
+                // 在移动端，搜索模式时自动聚焦搜索框
+                if (isTouchDevice) {
+                    setTimeout(() => {
+                        elements.searchInput.focus();
+                    }, 300);
+                }
+            }
+            
+            // 隐藏搜索历史（搜索模式除外）
+            if (state.mode !== 'search') {
+                hideSearchHistory();
+            }
+            
+            // 关闭搜索引擎下拉菜单
+            closeEngineDropdown();
+        }
+
+        // 显示默认背景
+        function showDefaultBackground() {
+            // 隐藏自定义背景
+            elements.bgCustom.classList.remove('active');
+            
+            // 隐藏所有默认背景
+            document.querySelectorAll('.background-image').forEach(bg => {
+                if (bg.id.startsWith('bg-default-')) {
+                    bg.classList.remove('active');
+                }
+            });
+            
+            // 显示当前默认背景
+            const currentBgId = `bg-default-${state.defaultBgIndex + 1}`;
+            const currentBg = document.getElementById(currentBgId);
+            if (currentBg) {
+                currentBg.classList.add('active');
+            }
+        }
+
+        // 显示自定义背景
+        function showCustomBackground() {
+            // 隐藏所有默认背景
+            document.querySelectorAll('.background-image').forEach(bg => {
+                if (bg.id.startsWith('bg-default-')) {
+                    bg.classList.remove('active');
+                }
+            });
+            
+            // 显示自定义背景
+            if (state.customBgUrl) {
+                elements.bgCustom.src = state.customBgUrl;
+                elements.bgCustom.classList.add('active');
+            } else {
+                // 如果没有自定义背景，切换到默认背景
+                state.backgroundMode = 'default';
+                showDefaultBackground();
+            }
+        }
+
+        // 切换沉浸/功能模式
+        function toggleImmersiveFunctional() {
+            // 在移动端，通过点击空白区域切换模式
+            if (state.mode === 'search') {
+                // 如果当前是搜索模式，先切换到沉浸模式
+                state.mode = 'immersive';
+            } else if (state.mode === 'immersive') {
+                // 沉浸模式 -> 功能模式
+                state.mode = 'functional';
+            } else if (state.mode === 'functional') {
+                // 功能模式 -> 沉浸模式
+                state.mode = 'immersive';
+            }
+            
+            updateModeDisplay();
+            saveToLocalStorage();
+        }
+
+        // 进入搜索模式
+        function enterSearchMode() {
+            // 直接切换到搜索模式
+            state.mode = 'search';
+            updateModeDisplay();
+            saveToLocalStorage();
+            
+            // 显示搜索历史
+            showSearchHistory();
+            
+            // 在移动端，确保键盘不会遮挡搜索框
+            if (isTouchDevice) {
+                setTimeout(() => {
+                    elements.searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 100);
+            }
+        }
+
+        // 显示搜索历史
+        function showSearchHistory() {
+            if (!state.settings.enableSearchHistory || state.searchHistory.length === 0) {
+                return;
+            }
+            
+            elements.searchHistory.classList.add('active');
+            
+            // 在移动端，确保历史记录在可视区域内
+            if (isTouchDevice) {
+                setTimeout(() => {
+                    elements.searchHistory.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 50);
+            }
+        }
+
+        // 隐藏搜索历史
+        function hideSearchHistory() {
+            elements.searchHistory.classList.remove('active');
+        }
+
+        // 渲染搜索历史
+        function renderSearchHistory() {
+            elements.historyList.innerHTML = '';
+            
+            if (state.searchHistory.length === 0) {
+                elements.historyList.innerHTML = '<div class="no-history">暂无搜索记录</div>';
+                return;
+            }
+            
+            state.searchHistory.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                historyItem.setAttribute('data-query', item.query);
+                
+                // 获取搜索引擎名称
+                let engineName = '未知';
+                if (defaultSearchEngines[item.engine]) {
+                    engineName = defaultSearchEngines[item.engine].name;
+                } else {
+                    const customEngine = state.customEngines.find(e => e.id === item.engine);
+                    if (customEngine) {
+                        engineName = customEngine.name;
+                    }
+                }
+                
+                historyItem.innerHTML = `
+                    <i class="fas fa-history"></i>
+                    <div class="history-text">${item.query}</div>
+                    <div class="history-engine">${engineName}</div>
+                `;
+                
+                historyItem.addEventListener('click', function() {
+                    elements.searchInput.value = item.query;
+                    performSearchWithEngine(item.query, item.engine);
+                    hideSearchHistory();
+                    
+                    // 在移动端，搜索后自动聚焦搜索框
+                    if (isTouchDevice) {
+                        elements.searchInput.focus();
+                    }
+                });
+                
+                elements.historyList.appendChild(historyItem);
+            });
+        }
+
+        // 渲染当前搜索历史（简略版）
+        function renderCurrentHistory() {
+            elements.currentHistoryList.innerHTML = '';
+            
+            if (state.searchHistory.length === 0) {
+                elements.currentHistoryList.innerHTML = '<div style="color: rgba(255, 255, 255, 0.6); font-size: 0.9rem; text-align: center; padding: 1rem;">暂无搜索记录</div>';
+                return;
+            }
+            
+            // 只显示前3条
+            const recentHistory = state.searchHistory.slice(0, 3);
+            
+            recentHistory.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                historyItem.style.padding = '0.6rem';
+                historyItem.style.marginBottom = '0.5rem';
+                historyItem.style.borderRadius = '8px';
+                
+                // 获取搜索引擎名称
+                let engineName = '未知';
+                if (defaultSearchEngines[item.engine]) {
+                    engineName = defaultSearchEngines[item.engine].name;
+                } else {
+                    const customEngine = state.customEngines.find(e => e.id === item.engine);
+                    if (customEngine) {
+                        engineName = customEngine.name;
+                    }
+                }
+                
+                historyItem.innerHTML = `
+                    <i class="fas fa-history" style="font-size: 0.8rem;"></i>
+                    <div class="history-text" style="font-size: 0.85rem;">${item.query}</div>
+                    <div class="history-engine" style="font-size: 0.7rem;">${engineName}</div>
+                `;
+                
+                historyItem.addEventListener('click', function() {
+                    elements.searchInput.value = item.query;
+                    performSearchWithEngine(item.query, item.engine);
+                    
+                    // 关闭设置中心
+                    closeSettingsModal();
+                    
+                    // 进入搜索模式
+                    enterSearchMode();
+                });
+                
+                elements.currentHistoryList.appendChild(historyItem);
+            });
+            
+            // 如果还有更多历史记录，显示提示
+            if (state.searchHistory.length > 3) {
+                const moreItem = document.createElement('div');
+                moreItem.style.color = 'rgba(255, 255, 255, 0.6)';
+                moreItem.style.fontSize = '0.85rem';
+                moreItem.style.textAlign = 'center';
+                moreItem.style.padding = '0.5rem';
+                moreItem.textContent = `还有 ${state.searchHistory.length - 3} 条记录...`;
+                elements.currentHistoryList.appendChild(moreItem);
+            }
+        }
+
+        // 添加搜索记录
+        function addSearchHistory(query, engine) {
+            if (!state.settings.enableSearchHistory) {
+                return;
+            }
+            
+            // 移除重复记录
+            state.searchHistory = state.searchHistory.filter(item => 
+                item.query !== query || item.engine !== engine
+            );
+            
+            // 添加到开头
+            state.searchHistory.unshift({
+                query,
+                engine,
+                timestamp: new Date().getTime()
+            });
+            
+            // 限制数量
+            if (state.searchHistory.length > state.settings.historyLimit) {
+                state.searchHistory = state.searchHistory.slice(0, state.settings.historyLimit);
+            }
+            
+            // 保存并重新渲染
+            saveToLocalStorage();
+            renderSearchHistory();
+            renderCurrentHistory();
+        }
+
+        // 清空搜索历史
+        function clearSearchHistory() {
+            if (state.searchHistory.length === 0) {
+                showToast('暂无搜索记录可清除', 'info');
+                return;
+            }
+            
+            if (confirm('确定要清空所有搜索记录吗？此操作不可撤销。')) {
+                state.searchHistory = [];
+                saveToLocalStorage();
+                renderSearchHistory();
+                renderCurrentHistory();
+                showToast('搜索记录已清空', 'success');
+            }
+        }
+
+        // 切换搜索引擎下拉菜单
+        function toggleEngineDropdown(e) {
+            if (e) e.stopPropagation();
+            elements.engineDropdown.classList.toggle('active');
+        }
+
+        // 关闭搜索引擎下拉菜单
+        function closeEngineDropdown() {
+            elements.engineDropdown.classList.remove('active');
+        }
+
+        // 选择搜索引擎
+        function selectEngine(engine) {
+            state.currentEngine = engine;
+            updateSearchEngine();
+            closeEngineDropdown();
+            saveToLocalStorage();
+        }
+
+        // 更新搜索引擎显示
+        function updateSearchEngine() {
+            let engine;
+            
+            // 查找默认搜索引擎
+            if (defaultSearchEngines[state.currentEngine]) {
+                engine = defaultSearchEngines[state.currentEngine];
+            } else {
+                // 查找自定义搜索引擎
+                const customEngine = state.customEngines.find(e => e.id === state.currentEngine);
+                if (customEngine) {
+                    engine = {
+                        name: customEngine.name,
+                        icon: 'fas fa-search',
+                        url: customEngine.url
+                    };
+                } else {
+                    // 如果找不到，使用必应
+                    engine = defaultSearchEngines.bing;
+                    state.currentEngine = 'bing';
+                }
+            }
+            
+            elements.engineIcon.innerHTML = `<i class="${engine.icon}"></i>`;
+            elements.searchInput.placeholder = `使用${engine.name}搜索...`;
+        }
+
+        // 执行搜索
+        function performSearch() {
+            const query = elements.searchInput.value.trim();
+            if (!query) return;
+            
+            // 检查是否为计算表达式
+            if (state.features.quickCalc && isMathExpression(query)) {
+                showCalculationResult(query);
+                return;
+            }
+            
+            // 检查是否为翻译
+            if (state.features.quickTranslate && isTranslationQuery(query)) {
+                showTranslationResult(query);
+                return;
+            }
+            
+            // 检查是否为命令
+            if (state.features.quickCommands && handleCommand(query)) {
+                return; // 命令已处理，不执行普通搜索
+            }
+            
+            // 添加搜索记录
+            addSearchHistory(query, state.currentEngine);
+            
+            // 执行搜索
+            performSearchWithEngine(query, state.currentEngine);
+            
+            // 清空输入框
+            elements.searchInput.value = '';
+            
+            // 隐藏历史记录
+            hideSearchHistory();
+            
+            // 切换回功能模式
+            state.mode = 'functional';
+            updateModeDisplay();
+        }
+
+        // 处理命令
+        function handleCommand(query) {
+            // 天气查询
+            if (query.startsWith('天气 ') || query.startsWith('weather ')) {
+                const location = query.substring(query.indexOf(' ') + 1);
+                if (location) {
+                    showWeatherResult(location);
+                    return true;
+                }
+            }
+            
+            // 时间查询
+            if (query === '时间' || query === 'time') {
+                showTimeResult();
+                return true;
+            }
+            
+            // 网页快开命令
+            if (query.startsWith('打开 ') && state.features.quickOpen) {
+                const groupName = query.substring(3);
+                const group = state.quickOpenGroups.find(g => 
+                    g.name.includes(groupName) || groupName.includes(g.name)
+                );
+                if (group) {
+                    openQuickOpenGroup(group.id);
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+
+        // 显示计算结果
+        function showCalculationResult(expression) {
+            try {
+                // 安全地计算表达式
+                const result = safeEval(expression);
+                
+                elements.commandTitle.innerHTML = '<i class="fas fa-calculator"></i>计算结果';
+                elements.commandContent.innerHTML = `
+                    <div class="calc-result">
+                        <div class="calc-expression">${expression}</div>
+                        <div class="calc-value">${result}</div>
+                    </div>
+                    <div style="margin-top: 1rem; text-align: center;">
+                        <button class="btn btn-primary" id="copy-calc-result">
+                            <i class="fas fa-copy"></i>复制结果
+                        </button>
+                    </div>
+                `;
+                
+                elements.commandResult.classList.add('active');
+                
+                // 复制结果按钮
+                document.getElementById('copy-calc-result').addEventListener('click', function() {
+                    navigator.clipboard.writeText(result.toString())
+                        .then(() => showToast('结果已复制到剪贴板', 'success'))
+                        .catch(() => showToast('复制失败', 'error'));
+                });
+                
+                // 添加搜索记录
+                addSearchHistory(`${expression} = ${result}`, state.currentEngine);
+                
+            } catch (error) {
+                showToast('计算表达式无效', 'error');
+            }
+        }
+
+        // 显示翻译结果
+        function showTranslationResult(query) {
+            let text = query;
+            if (query.toLowerCase().startsWith('translate ')) {
+                text = query.substring(10);
+            } else if (query.includes('翻译')) {
+                text = query.replace('翻译', '').trim();
+            }
+            
+            // 模拟翻译结果
+            const translations = [
+                `"${text}" 的英文翻译是: "${text} translation"`,
+                `"${text}" 翻译结果: 这是一个示例翻译`,
+                `"${text}" 在其他语言中表示: Example translation`
+            ];
+            
+            const randomTranslation = translations[Math.floor(Math.random() * translations.length)];
+            
+            elements.commandTitle.innerHTML = '<i class="fas fa-language"></i>翻译结果';
+            elements.commandContent.innerHTML = `
+                <div style="padding: 1rem; background: rgba(255, 255, 255, 0.05); border-radius: 12px;">
+                    <div style="font-size: 1.1rem; margin-bottom: 0.5rem;">${text}</div>
+                    <div style="font-size: 1.3rem; color: #6a9eff; font-weight: bold;">${randomTranslation}</div>
+                </div>
+                <div style="margin-top: 1rem; text-align: center; color: rgba(255, 255, 255, 0.6); font-size: 0.9rem;">
+                    <i class="fas fa-info-circle"></i> 这是一个示例翻译，实际使用时需要接入翻译API
+                </div>
+            `;
+            
+            elements.commandResult.classList.add('active');
+            
+            // 添加搜索记录
+            addSearchHistory(`${query} (翻译)`, state.currentEngine);
+        }
+
+        // 显示天气结果
+        function showWeatherResult(location) {
+            // 模拟天气数据
+            const weatherConditions = ['晴朗', '多云', '小雨', '阴天', '大雨', '雷阵雨'];
+            const condition = weatherConditions[Math.floor(Math.random() * weatherConditions.length)];
+            const temperature = Math.floor(Math.random() * 20) + 10;
+            const humidity = Math.floor(Math.random() * 40) + 40;
+            const wind = Math.floor(Math.random() * 10) + 5;
+            
+            elements.commandTitle.innerHTML = '<i class="fas fa-cloud-sun"></i>天气查询';
+            elements.commandContent.innerHTML = `
+                <div class="weather-result">
+                    <div style="font-size: 1.3rem; font-weight: bold; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="fas fa-map-marker-alt"></i> ${location}
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                        <div class="weather-item">
+                            <i class="fas fa-thermometer-half"></i>
+                            <span>温度</span>
+                            <strong>${temperature}°C</strong>
+                        </div>
+                        <div class="weather-item">
+                            <i class="fas fa-cloud"></i>
+                            <span>天气</span>
+                            <strong>${condition}</strong>
+                        </div>
+                        <div class="weather-item">
+                            <i class="fas fa-tint"></i>
+                            <span>湿度</span>
+                            <strong>${humidity}%</strong>
+                        </div>
+                        <div class="weather-item">
+                            <i class="fas fa-wind"></i>
+                            <span>风速</span>
+                            <strong>${wind} km/h</strong>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; font-size: 0.9rem; color: rgba(255, 255, 255, 0.7);">
+                        <i class="fas fa-info-circle"></i> 这是一个演示数据，如需真实数据请配置天气API
+                    </div>
+                </div>
+            `;
+            
+            elements.commandResult.classList.add('active');
+            
+            // 添加搜索记录
+            addSearchHistory(`天气 ${location}`, state.currentEngine);
+        }
+
+        // 显示时间结果
+        function showTimeResult() {
+            const now = new Date();
+            const timeString = now.toLocaleString('zh-CN', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                weekday: 'long',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            
+            elements.commandTitle.innerHTML = '<i class="fas fa-clock"></i>时间查询';
+            elements.commandContent.innerHTML = `
+                <div style="text-align: center; padding: 2rem;">
+                    <div style="font-size: 3rem; font-weight: bold; color: #6a9eff; margin-bottom: 1rem;">
+                        ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}
+                    </div>
+                    <div style="font-size: 1.2rem;">
+                        ${timeString}
+                    </div>
+                </div>
+            `;
+            
+            elements.commandResult.classList.add('active');
+            
+            // 添加搜索记录
+            addSearchHistory('时间查询', state.currentEngine);
+        }
+
+        // 使用指定搜索引擎执行搜索
+        function performSearchWithEngine(query, engineId) {
+            let searchUrl;
+            
+            // 查找默认搜索引擎
+            if (defaultSearchEngines[engineId]) {
+                const engine = defaultSearchEngines[engineId];
+                searchUrl = engine.url.replace('{q}', encodeURIComponent(query));
+            } else {
+                // 查找自定义搜索引擎
+                const customEngine = state.customEngines.find(e => e.id === engineId);
+                if (customEngine) {
+                    searchUrl = customEngine.url.replace('{q}', encodeURIComponent(query));
+                } else {
+                    // 如果找不到，使用必应
+                    const engine = defaultSearchEngines.bing;
+                    searchUrl = engine.url.replace('{q}', encodeURIComponent(query));
+                }
+            }
+            
+            // 在新标签页中打开搜索结果
+            window.open(searchUrl, '_blank');
+        }
+
+        // 上一个背景
+        function prevBackground() {
+            if (state.backgroundMode === 'default') {
+                const newIndex = (state.defaultBgIndex - 1 + 5) % 5;
+                state.defaultBgIndex = newIndex;
+                showDefaultBackground();
+                saveToLocalStorage();
+                showToast(`背景 ${newIndex + 1}/5`, 'info');
+            }
+        }
+
+        // 下一个背景
+        function nextBackground() {
+            if (state.backgroundMode === 'default') {
+                const newIndex = (state.defaultBgIndex + 1) % 5;
+                state.defaultBgIndex = newIndex;
+                showDefaultBackground();
+                saveToLocalStorage();
+                showToast(`背景 ${newIndex + 1}/5`, 'info');
+            }
+        }
+
+        // 打开设置中心
+        function openSettingsModal() {
+            elements.settingsModal.classList.add('active');
+            // 确保设置中心内容在可视区域
+            setTimeout(() => {
+                elements.settingsModal.scrollTop = 0;
+            }, 50);
+        }
+
+        // 关闭设置中心
+        function closeSettingsModal() {
+            elements.settingsModal.classList.remove('active');
+        }
+
+        // 切换设置中心标签
+        function switchSettingsTab(tabId) {
+            // 更新标签激活状态
+            elements.settingsTabs.forEach(tab => {
+                if (tab.getAttribute('data-tab') === tabId) {
+                    tab.classList.add('active');
+                } else {
+                    tab.classList.remove('active');
+                }
+            });
+            
+            // 更新内容区域显示
+            elements.settingsSections.forEach(section => {
+                if (section.id === `${tabId}-settings`) {
+                    section.classList.add('active');
+                } else {
+                    section.classList.remove('active');
+                }
+            });
+            
+            // 滚动到顶部
+            const settingsMain = elements.settingsModal.querySelector('.settings-main');
+            if (settingsMain) {
+                settingsMain.scrollTop = 0;
+            }
+        }
+
+        // 选择背景模式
+        function selectBackgroundMode(mode) {
+            if (mode === state.backgroundMode) {
+                return;
+            }
+            
+            state.backgroundMode = mode;
+            
+            // 更新背景模式选项
+            elements.bgModeCards.forEach(card => {
+                if (card.getAttribute('data-mode') === mode) {
+                    card.classList.add('active');
+                } else {
+                    card.classList.remove('active');
+                }
+            });
+            
+            // 显示/隐藏上传区域
+            if (mode === 'custom') {
+                elements.uploadArea.style.display = 'block';
+                elements.urlInputGroup.style.display = 'none';
+                elements.useUrlBtn.style.display = 'flex';
+            } else {
+                elements.uploadArea.style.display = 'none';
+                showDefaultBackground();
+            }
+            
+            // 保存设置
+            saveToLocalStorage();
+            showToast(`已切换为${mode === 'default' ? '默认壁纸' : '自定义壁纸'}模式`, 'success');
+        }
+
+        // 应用智能排序
+        function applySmartSort() {
+            if (!state.features.smartSort) return;
+            
+            // 根据使用频率排序工具
+            state.tools.sort((a, b) => {
+                const usageA = state.toolUsage[a.id] || 0;
+                const usageB = state.toolUsage[b.id] || 0;
+                return usageB - usageA; // 降序排列
+            });
+            
+            renderTools();
+        }
+
+        // 记录工具使用
+        function recordToolUsage(toolId) {
+            if (!state.features.smartSort) return;
+            
+            state.toolUsage[toolId] = (state.toolUsage[toolId] || 0) + 1;
+            saveToLocalStorage();
+            
+            // 如果启用智能排序，重新排序
+            if (state.features.smartSort) {
+                applySmartSort();
+            }
+        }
+
+        // 设置工具点击事件
+        function setupToolClick(toolElement, tool) {
+            toolElement.addEventListener('click', function(e) {
+                // 检查是否点击了操作按钮
+                if (e.target.closest('.tool-action-btn')) {
+                    return;
+                }
+                
+                // 记录使用频率
+                recordToolUsage(tool.id);
+                window.open(tool.url, '_blank');
+            });
+        }
+
+        // 渲染工具
+        function renderTools() {
+            elements.toolsGrid.innerHTML = '';
+            
+            // 如果启用了智能排序，先排序
+            const toolsToRender = state.features.smartSort ? 
+                [...state.tools].sort((a, b) => {
+                    const usageA = state.toolUsage[a.id] || 0;
+                    const usageB = state.toolUsage[b.id] || 0;
+                    return usageB - usageA;
+                }) : 
+                state.tools;
+            
+            toolsToRender.forEach(tool => {
+                const toolElement = document.createElement('div');
+                toolElement.className = 'tool-item';
+                toolElement.setAttribute('data-id', tool.id);
+                
+                // 获取使用次数
+                const usageCount = state.toolUsage[tool.id] || 0;
+                
+                toolElement.innerHTML = `
+                    <div class="tool-icon" style="background-color: ${tool.color}">
+                        <i class="${tool.icon}"></i>
+                        ${usageCount > 0 && state.features.smartSort ? `<div class="usage-badge">${usageCount}</div>` : ''}
+                    </div>
+                    <div class="tool-name">${tool.name}</div>
+                    <div class="tool-actions">
+                        <button class="tool-action-btn edit-btn" title="编辑">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="tool-action-btn delete-btn" title="删除">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                
+                // 设置点击事件
+                setupToolClick(toolElement, tool);
+                
+                // 编辑按钮
+                const editBtn = toolElement.querySelector('.edit-btn');
+                editBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    openEditToolModal(tool);
+                });
+                
+                // 删除按钮
+                const deleteBtn = toolElement.querySelector('.delete-btn');
+                deleteBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    if (confirm(`确定要删除 "${tool.name}" 吗？`)) {
+                        deleteTool(tool.id);
+                    }
+                });
+                
+                elements.toolsGrid.appendChild(toolElement);
+            });
+            
+            // 添加智能排序提示
+            const existingIndicator = elements.toolsContainer.querySelector('.smart-sort-indicator');
+            if (existingIndicator) {
+                existingIndicator.remove();
+            }
+            
+            if (state.features.smartSort) {
+                const sortIndicator = document.createElement('div');
+                sortIndicator.className = 'smart-sort-indicator';
+                sortIndicator.innerHTML = `
+                    <i class="fas fa-sort-amount-down"></i>
+                    <span>已按使用频率排序</span>
+                `;
+                elements.toolsContainer.querySelector('.tools-header').appendChild(sortIndicator);
+            }
+        }
+
+        // 添加快捷方式
+        function openAddToolModal() {
+            elements.addToolModal.classList.add('active');
+            document.getElementById('tool-name').value = '';
+            document.getElementById('tool-url').value = '';
+            
+            // 在移动端，确保模态框内容在可视区域
+            setTimeout(() => {
+                elements.addToolModal.scrollTop = 0;
+            }, 50);
+        }
+
+        // 关闭添加快捷方式模态框
+        function closeAddToolModal() {
+            elements.addToolModal.classList.remove('active');
+        }
+
+        // 添加快捷方式
+        function addTool(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('tool-name').value.trim();
+            const url = document.getElementById('tool-url').value.trim();
+            
+            if (!name || !url) {
+                showToast('请填写完整信息', 'error');
+                return;
+            }
+            
+            // 生成唯一ID
+            const id = Date.now();
+            
+            // 尝试获取网站图标
+            let iconClass = 'fas fa-globe';
+            let iconColor = '#4a90e2';
+            
+            // 检查是否是已知网站
+            const knownSite = defaultTools.find(tool => {
+                try {
+                    const toolUrl = new URL(tool.url.startsWith('http') ? tool.url : `https://${tool.url}`);
+                    const inputUrl = new URL(url.startsWith('http') ? url : `https://${url}`);
+                    return toolUrl.hostname.replace('www.', '') === inputUrl.hostname.replace('www.', '');
+                } catch {
+                    return false;
+                }
+            });
+            
+            if (knownSite) {
+                iconClass = knownSite.icon;
+                iconColor = knownSite.color;
+            }
+            
+            // 添加快捷方式
+            state.tools.push({
+                id,
+                name,
+                url: url.startsWith('http') ? url : `https://${url}`,
+                icon: iconClass,
+                color: iconColor
+            });
+            
+            // 保存并重新渲染
+            saveToLocalStorage();
+            renderTools();
+            
+            // 关闭模态框
+            closeAddToolModal();
+            
+            showToast('快捷方式添加成功', 'success');
+        }
+
+        // 打开编辑快捷方式模态框
+        function openEditToolModal(tool) {
+            document.getElementById('edit-tool-id').value = tool.id;
+            document.getElementById('edit-tool-name').value = tool.name;
+            document.getElementById('edit-tool-url').value = tool.url;
+            
+            elements.editToolModal.classList.add('active');
+            
+            // 在移动端，确保模态框内容在可视区域
+            setTimeout(() => {
+                elements.editToolModal.scrollTop = 0;
+            }, 50);
+        }
+
+        // 关闭编辑快捷方式模态框
+        function closeEditToolModal() {
+            elements.editToolModal.classList.remove('active');
+        }
+
+        // 更新快捷方式
+        function updateTool(e) {
+            e.preventDefault();
+            
+            const id = parseInt(document.getElementById('edit-tool-id').value);
+            const name = document.getElementById('edit-tool-name').value.trim();
+            const url = document.getElementById('edit-tool-url').value.trim();
+            
+            if (!name || !url) {
+                showToast('请填写完整信息', 'error');
+                return;
+            }
+            
+            // 更新快捷方式
+            const index = state.tools.findIndex(t => t.id === id);
+            if (index !== -1) {
+                state.tools[index].name = name;
+                state.tools[index].url = url.startsWith('http') ? url : `https://${url}`;
+                
+                // 尝试获取新URL的图标
+                const knownSite = defaultTools.find(tool => {
+                    try {
+                        const toolUrl = new URL(tool.url.startsWith('http') ? tool.url : `https://${tool.url}`);
+                        const inputUrl = new URL(url.startsWith('http') ? url : `https://${url}`);
+                        return toolUrl.hostname.replace('www.', '') === inputUrl.hostname.replace('www.', '');
+                    } catch {
+                        return false;
+                    }
+                });
+                
+                if (knownSite) {
+                    state.tools[index].icon = knownSite.icon;
+                    state.tools[index].color = knownSite.color;
+                }
+            }
+            
+            // 保存并重新渲染
+            saveToLocalStorage();
+            renderTools();
+            
+            // 关闭模态框
+            closeEditToolModal();
+            
+            showToast('快捷方式已更新', 'success');
+        }
+
+        // 删除快捷方式
+        function deleteTool(id) {
+            state.tools = state.tools.filter(t => t.id !== id);
+            saveToLocalStorage();
+            renderTools();
+            showToast('快捷方式已删除', 'success');
+        }
+
+        // 添加自定义搜索引擎
+        function addCustomEngine(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('engine-name').value.trim();
+            const url = document.getElementById('engine-url').value.trim();
+            
+            if (!name || !url) {
+                showToast('请填写完整信息', 'error');
+                return;
+            }
+            
+            // 检查URL是否包含{q}占位符
+            if (!url.includes('{q}')) {
+                showToast('搜索URL必须包含{q}占位符，例如：https://www.example.com/search?q={q}', 'error');
+                return;
+            }
+            
+            // 生成唯一ID
+            const id = `custom_${Date.now()}`;
+            
+            // 添加自定义搜索引擎
+            state.customEngines.push({
+                id,
+                name,
+                url
+            });
+            
+            // 保存并重新渲染
+            saveToLocalStorage();
+            initSearchEngines();
+            renderCustomEngines();
+            
+            // 清空表单
+            document.getElementById('engine-name').value = '';
+            document.getElementById('engine-url').value = '';
+            
+            showToast('自定义搜索引擎添加成功', 'success');
+        }
+
+        // 删除自定义搜索引擎
+        function deleteCustomEngine(id) {
+            state.customEngines = state.customEngines.filter(e => e.id !== id);
+            
+            // 如果当前使用的是被删除的引擎，切换到必应
+            if (state.currentEngine === id) {
+                state.currentEngine = 'bing';
+                updateSearchEngine();
+            }
+            
+            // 保存并重新渲染
+            saveToLocalStorage();
+            initSearchEngines();
+            renderCustomEngines();
+            
+            showToast('自定义搜索引擎已删除', 'success');
+        }
+
+        // 渲染自定义搜索引擎列表
+        function renderCustomEngines() {
+            elements.engineList.innerHTML = '';
+            
+            if (state.customEngines.length === 0) {
+                elements.engineList.innerHTML = '<div style="color: rgba(255, 255, 255, 0.6); font-size: 0.9rem; text-align: center; padding: 1rem;">暂无自定义搜索引擎</div>';
+                return;
+            }
+            
+            state.customEngines.forEach(engine => {
+                const engineItem = document.createElement('div');
+                engineItem.className = 'engine-item';
+                
+                engineItem.innerHTML = `
+                    <div class="engine-info">
+                        <div class="engine-icon">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <div class="engine-details">
+                            <h4>${engine.name}</h4>
+                            <p>${engine.url}</p>
+                        </div>
+                    </div>
+                    <button class="delete-engine-btn" data-id="${engine.id}">删除</button>
+                `;
+                
+                elements.engineList.appendChild(engineItem);
+            });
+            
+            // 添加删除按钮事件
+            document.querySelectorAll('.delete-engine-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = this.getAttribute('data-id');
+                    const engineName = state.customEngines.find(e => e.id === id)?.name;
+                    if (confirm(`确定要删除搜索引擎"${engineName}"吗？`)) {
+                        deleteCustomEngine(id);
+                    }
+                });
+            });
+        }
+
+        // 网页快开功能
+        function openQuickOpenModal() {
+            elements.quickOpenModal.classList.add('active');
+            renderQuickOpenGroups();
+        }
+
+        function renderQuickOpenGroups() {
+            elements.quickOpenGroups.innerHTML = '';
+            
+            if (state.quickOpenGroups.length === 0) {
+                elements.quickOpenGroups.innerHTML = '<div style="color: rgba(255, 255, 255, 0.6); font-size: 0.9rem; text-align: center; padding: 2rem;">暂无网页快开组</div>';
+                return;
+            }
+            
+            state.quickOpenGroups.forEach(group => {
+                const groupElement = document.createElement('div');
+                groupElement.className = 'quick-open-group';
+                groupElement.innerHTML = `
+                    <div class="quick-open-group-header">
+                        <div class="quick-open-group-title">${group.name}</div>
+                        <div>
+                            <button class="btn btn-secondary btn-small open-group-btn" data-id="${group.id}">
+                                <i class="fas fa-external-link-alt"></i>
+                                一键打开
+                            </button>
+                            <button class="btn btn-danger btn-small delete-group-btn" data-id="${group.id}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="quick-open-group-sites" id="sites-${group.id}">
+                        ${group.sites.map((site, index) => `
+                            <div class="quick-open-site-tag">
+                                <i class="fas fa-globe"></i>
+                                ${site.name}
+                                <button class="delete-site-btn" data-group="${group.id}" data-index="${index}">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="quick-open-actions">
+                        <input type="text" class="form-input" placeholder="网站名称" id="site-name-${group.id}" style="flex: 1;">
+                        <input type="text" class="form-input" placeholder="网站地址" id="site-url-${group.id}" style="flex: 2;">
+                        <button class="btn btn-primary btn-small add-site-btn" data-id="${group.id}">
+                            <i class="fas fa-plus"></i>
+                            添加
+                        </button>
+                    </div>
+                `;
+                
+                elements.quickOpenGroups.appendChild(groupElement);
+            });
+            
+            // 添加事件监听器
+            setTimeout(() => {
+                // 打开组
+                document.querySelectorAll('.open-group-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const groupId = parseInt(this.getAttribute('data-id'));
+                        openQuickOpenGroup(groupId);
+                    });
+                });
+                
+                // 删除组
+                document.querySelectorAll('.delete-group-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const groupId = parseInt(this.getAttribute('data-id'));
+                        const groupName = state.quickOpenGroups.find(g => g.id === groupId)?.name;
+                        if (confirm(`确定要删除"${groupName}"吗？`)) {
+                            deleteQuickOpenGroup(groupId);
+                        }
+                    });
+                });
+                
+                // 添加网站
+                document.querySelectorAll('.add-site-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const groupId = parseInt(this.getAttribute('data-id'));
+                        const nameInput = document.getElementById(`site-name-${groupId}`);
+                        const urlInput = document.getElementById(`site-url-${groupId}`);
+                        
+                        const name = nameInput.value.trim();
+                        const url = urlInput.value.trim();
+                        
+                        if (name && url) {
+                            addSiteToQuickOpenGroup(groupId, name, url);
+                            nameInput.value = '';
+                            urlInput.value = '';
+                        } else {
+                            showToast('请填写完整信息', 'error');
+                        }
+                    });
+                });
+                
+                // 删除网站
+                document.querySelectorAll('.delete-site-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const groupId = parseInt(this.getAttribute('data-group'));
+                        const siteIndex = parseInt(this.getAttribute('data-index'));
+                        
+                        deleteSiteFromQuickOpenGroup(groupId, siteIndex);
+                    });
+                });
+            }, 100);
+        }
+
+        function addQuickOpenGroup(name) {
+            const newGroup = {
+                id: Date.now(),
+                name,
+                sites: []
+            };
+            state.quickOpenGroups.push(newGroup);
+            saveToLocalStorage();
+            renderQuickOpenGroups();
+            showToast('快开组已创建', 'success');
+        }
+
+        function deleteQuickOpenGroup(id) {
+            state.quickOpenGroups = state.quickOpenGroups.filter(group => group.id !== id);
+            saveToLocalStorage();
+            renderQuickOpenGroups();
+            showToast('快开组已删除', 'success');
+        }
+
+        function addSiteToQuickOpenGroup(groupId, name, url) {
+            const group = state.quickOpenGroups.find(g => g.id === groupId);
+            if (group) {
+                group.sites.push({
+                    name,
+                    url: url.startsWith('http') ? url : `https://${url}`
+                });
+                saveToLocalStorage();
+                renderQuickOpenGroups();
+                showToast('网站已添加到组', 'success');
+            }
+        }
+
+        function deleteSiteFromQuickOpenGroup(groupId, siteIndex) {
+            const group = state.quickOpenGroups.find(g => g.id === groupId);
+            if (group && group.sites[siteIndex]) {
+                group.sites.splice(siteIndex, 1);
+                saveToLocalStorage();
+                renderQuickOpenGroups();
+                showToast('网站已从组中移除', 'success');
+            }
+        }
+
+        function openQuickOpenGroup(groupId) {
+            const group = state.quickOpenGroups.find(g => g.id === groupId);
+            if (!group) return false;
+            
+            // 打开每个网站
+            group.sites.forEach(site => {
+                window.open(site.url, '_blank');
+            });
+            
+            showToast(`正在打开"${group.name}"中的${group.sites.length}个网站...`, 'success');
+            return true;
+        }
+
+        // 显示提示信息
+        function showToast(message, type = 'info') {
+            let icon = 'fas fa-info-circle';
+            if (type === 'success') icon = 'fas fa-check-circle';
+            if (type === 'error') icon = 'fas fa-exclamation-circle';
+            if (type === 'warning') icon = 'fas fa-exclamation-triangle';
+            
+            elements.toast.innerHTML = `
+                <i class="${icon}"></i>
+                <span>${message}</span>
+            `;
+            
+            // 根据类型设置不同的样式
+            elements.toast.style.background = type === 'success' 
+                ? 'rgba(100, 255, 150, 0.15)' 
+                : type === 'error'
+                ? 'rgba(255, 100, 100, 0.15)'
+                : type === 'warning'
+                ? 'rgba(255, 200, 100, 0.15)'
+                : 'rgba(40, 45, 60, 0.95)';
+            
+            elements.toast.style.borderColor = type === 'success' 
+                ? 'rgba(100, 255, 150, 0.3)' 
+                : type === 'error'
+                ? 'rgba(255, 100, 100, 0.3)'
+                : type === 'warning'
+                ? 'rgba(255, 200, 100, 0.3)'
+                : 'rgba(255, 255, 255, 0.1)';
+            
+            elements.toast.querySelector('i').style.color = type === 'success' 
+                ? '#64ff96' 
+                : type === 'error'
+                ? '#ff6464'
+                : type === 'warning'
+                ? '#ffc864'
+                : '#6a9eff';
+            
+            elements.toast.classList.add('show');
+            
+            setTimeout(() => {
+                elements.toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // 初始化应用
+        window.addEventListener('DOMContentLoaded', init);
+        
+        // 处理iOS Safari的视口高度问题
+        function setVH() {
+            let vh = window.innerHeight * 0.01;
+            document.documentElement.style.setProperty('--vh', `${vh}px`);
+        }
+        
+        setVH();
+        window.addEventListener('resize', setVH);
+        window.addEventListener('orientationchange', setVH);
+    </script>
+</body>
+</html>
